@@ -411,6 +411,46 @@
   .acid-tbtn:hover { background: var(--bg-btn-hover); border-color: var(--border-strong); color: var(--text-primary); }
   .acid-tbtn.play-on { background: var(--play-green); border-color: rgba(0,0,0,0.2); color: #fff; }
   .acid-tbtn.loop-on { background: var(--cycle-gold); border-color: rgba(0,0,0,0.2); color: #161208; }
+  .acid-tbtn.rec-btn { color: #e04848; }
+  .acid-tbtn.rec-btn:hover { color: #ff5c5c; background: rgba(220, 38, 38, 0.16); border-color: rgba(220, 38, 38, 0.45); }
+  @keyframes recPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+    50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15); }
+  }
+  .acid-tbtn.rec-on {
+    background: #dc2626; border-color: #f87171; color: #fff;
+    animation: recPulse 1.1s ease-in-out infinite;
+  }
+  .acid-tbtn.rec-countin {
+    background: #d97706; border-color: #fbbf24; color: #161208;
+  }
+  .acid-tbtn.metro-on {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent);
+  }
+  .acid-tbtn.countin-on {
+    background: rgba(234, 184, 52, 0.18); border-color: rgba(234, 184, 52, 0.55); color: var(--cycle-gold);
+  }
+  .acid-tbtn.input-live { color: #f87171; }
+  .acid-tbtn-txt { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em; }
+  .acid-trans-sep { width: 1px; height: 14px; background: var(--border-subtle); margin: 0 2px; flex-shrink: 0; }
+  .rec-modal-meter {
+    height: 12px; width: 100%; border-radius: 2px; overflow: hidden;
+    background: linear-gradient(to right, #141d17 0%, #172019 66%, #242115 82%, #291616 100%);
+    border: 1px solid var(--border); position: relative;
+  }
+  .rec-modal-meter-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(to right, #12cc48 0%, #24e658 66%, #f0d820 82%, #f03828 100%);
+    transition: width 35ms linear;
+  }
+  .rec-hint { font-size: 10.5px; color: var(--text-muted); line-height: 1.4; }
+  .rec-check-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 10px; border-radius: 4px;
+    background: var(--bg-panel-alt); border: 1px solid var(--border-subtle);
+    cursor: pointer;
+  }
+  .rec-check-row input { margin-top: 2px; accent-color: var(--accent); }
   .acid-status-right { display: flex; align-items: center; gap: 8px; }
   .acid-status-right .count-pill strong { color: var(--text-primary); }
   .pop-item {
@@ -751,6 +791,16 @@
   .micro-btn.fx-on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .micro-btn.env-vol-on { background: #3d7dd6; border-color: #3d7dd6; color: #fff; }
   .micro-btn.env-pan-on { background: #c95454; border-color: #c95454; color: #fff; }
+  .micro-btn.arm-btn { min-width: 17px; color: #d95a5a; }
+  .micro-btn.arm-btn:hover { background: rgba(220, 38, 38, 0.18); border-color: #dc2626; color: #ff6b6b; }
+  .micro-btn.arm-on {
+    background: #dc2626 !important; border-color: #f87171 !important; color: #fff !important;
+    box-shadow: 0 0 6px rgba(220, 38, 38, 0.55);
+  }
+  .track-hdr.track-armed {
+    box-shadow: inset 2px 0 0 #dc2626;
+  }
+  .th-lbl-xs.armed-in { color: #f87171; font-weight: 700; }
 
   .th-meter-row { height: 15px; flex-shrink: 0; display: flex; align-items: center; gap: 5px; }
   .th-vol-row, .th-pan-row { height: 15px; flex-shrink: 0; display: flex; align-items: center; gap: 5px; }
@@ -1552,6 +1602,7 @@
         </button>
         <div class="popover-menu" id="menu-file">
           <button class="pop-item" id="act-new-project"><span>New Project</span></button>
+          <button class="pop-item" id="act-add-audio-track"><span>Insert Audio Track</span><span class="pop-kbd">Mic</span></button>
           <button class="pop-item" id="act-load-demo"><span>Load Demo Song</span></button>
           <div class="pop-div"></div>
           <button class="pop-item" id="act-undo" disabled><span>Undo</span><span class="pop-kbd">Ctrl+Z</span></button>
@@ -1753,8 +1804,22 @@
         <button class="acid-tbtn" id="btn-stop" title="Stop &amp; Return to Cursor">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
         </button>
+        <button class="acid-tbtn rec-btn" id="btn-record" title="Record (R)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7.5"/></svg>
+        </button>
+        <div class="acid-trans-sep"></div>
+        <button class="acid-tbtn" id="btn-metro" title="Metronome Click (K)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20L10.5 4h3L19 20z"/><path d="M12 16l5.5-8"/><path d="M7.5 16h9"/></svg>
+        </button>
+        <button class="acid-tbtn countin-on" id="btn-countin" title="1-Bar Count-In Before Recording">
+          <span class="acid-tbtn-txt">1-2</span>
+        </button>
+        <button class="acid-tbtn" id="btn-audio-input" title="Audio Input &amp; Monitoring Settings">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M8 21h8"/></svg>
+        </button>
       </div>
       <div class="acid-status-right">
+        <button class="daw-btn compact" id="btn-add-audio-track" title="Insert Armed Audio Track for Live Recording">+ Mic</button>
         <span class="count-pill tabular">Tracks: <strong id="track-count-lbl">0</strong></span>
         <button class="daw-btn compact ghost" id="btn-zoom-fit" title="Zoom to Fit Arrangement">Fit</button>
       </div>
@@ -2052,6 +2117,49 @@
   </div>
 </div>
 
+<!-- Audio Input & Recording Settings Modal -->
+<div class="modal-backdrop" id="modal-audio-input">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-head">
+      <span>Audio Input &amp; Recording</span>
+      <button class="daw-btn compact icon-only" data-close="modal-audio-input"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row" style="gap:6px;">
+        <label style="min-width:74px;">Input Device</label>
+        <select id="rec-device-select" class="field-input" style="flex:1;"></select>
+        <button class="daw-btn compact" id="btn-rec-refresh-devices" title="Refresh input devices">Refresh</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;">
+          <span style="color:var(--text-secondary);font-weight:600;">Input Level</span>
+          <span id="rec-modal-meter-db" class="tabular" style="font-family:var(--font-mono);color:var(--text-muted);">-Inf.</span>
+        </div>
+        <div class="rec-modal-meter"><div class="rec-modal-meter-fill" id="rec-modal-meter-fill"></div></div>
+      </div>
+      <label class="rec-check-row">
+        <input type="checkbox" id="rec-monitor-toggle">
+        <span>
+          <strong style="display:block;font-size:11.5px;">Input Monitoring</strong>
+          <span class="rec-hint">Hear live mic/instrument through speakers. Use headphones to prevent feedback.</span>
+        </span>
+      </label>
+      <label class="rec-check-row">
+        <input type="checkbox" id="rec-raw-toggle" checked>
+        <span>
+          <strong style="display:block;font-size:11.5px;">Raw / Music Mode</strong>
+          <span class="rec-hint">Disables browser echo cancellation, noise suppression, and auto-gain for cleaner recordings.</span>
+        </span>
+      </label>
+      <div class="rec-hint" id="rec-modal-status">Arm a track (red ● button) or press Record (R) to begin live capture.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="daw-btn compact" id="btn-rec-add-arm">+ New Armed Track</button>
+      <button class="daw-btn compact primary" data-close="modal-audio-input">Done</button>
+    </div>
+  </div>
+</div>
+
 <!-- Project Import Progress Modal -->
 <div class="modal-backdrop" id="modal-import-progress">
   <div class="modal-card" style="width:360px;">
@@ -2145,6 +2253,14 @@
     totalBars: 32,
     tool: 'select',
     isPlaying: false,
+    isRecording: false,
+    isCountingIn: false,
+    countInBeat: 0,
+    metronomeEnabled: false,
+    countInEnabled: true,
+    recDeviceId: safeStorageGet('mixlab_rec_device', ''),
+    recMonitor: false,
+    recRawMode: true,
     playheadBeat: 0,
     cursorBeat: 0,
     loopEnabled: true,
@@ -2201,7 +2317,54 @@
   let previewAnalyserL = null;
   let previewAnalyserR = null;
   let workletLoaded = false;
+  let recWorkletLoaded = false;
   let workletLoadPromise = null;
+  let micStream = null;
+  let micSourceNode = null;
+  let recInputAnalyser = null;
+  let recMonitorGain = null;
+  let recCaptureNode = null;
+  let recSilentSink = null;
+  let recChunksL = [];
+  let recChunksR = [];
+  let liveRecPeaks = [];
+  let recSampleCount = 0;
+  let recBucketMax = 0;
+  let recBucketCount = 0;
+  let recBucketSize = 1024;
+  let recStartBeat = 0;
+  let recTargetTrackId = null;
+  let recCountInTimer = null;
+  let recTakeCounter = 0;
+  let lastMetroBeat = -1;
+  let isStoppingFromRecord = false;
+  const RECORDER_WORKLET_CODE = `
+class MixLabRecorderProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.recording = false;
+    this.port.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.type === 'setRecording') this.recording = !!d.recording;
+    };
+  }
+  process(inputs) {
+    if (!this.recording) return true;
+    const inp = inputs[0];
+    if (!inp || inp.length === 0) return true;
+    const l = inp[0];
+    if (!l || l.length === 0) return true;
+    const r = inp.length > 1 ? inp[1] : l;
+    const outL = new Float32Array(l.length);
+    const outR = new Float32Array(r.length);
+    outL.set(l);
+    outR.set(r);
+    this.port.postMessage({ type: 'pcm', l: outL, r: outR }, [outL.buffer, outR.buffer]);
+    return true;
+  }
+}
+registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
+`;
   const trackNodes = new Map();
   let previewSource = null;
   let auditionSeq = 0;
@@ -3211,7 +3374,7 @@
           try {
             const L = f.audioBuffer.getChannelData(0);
             const R = f.audioBuffer.numberOfChannels > 1 ? f.audioBuffer.getChannelData(1) : L;
-            ab = buildAcidizedWavBuffer(L, R, f.audioBuffer.sampleRate, f.acid || { type: 'loop', bpm: 120, beats: 4, rootNote: -1 });
+            ab = buildAcidizedWavBuffer(L, R, f.audioBuffer.sampleRate, f.acid || { type: 'loop', bpm: 120, beats: 4, rootNote: -1 }).buffer;
           } catch (e) { ab = null; }
         }
         if (ab && embeddedBytes + ab.byteLength <= AUTOSAVE_MAX_AUDIO_BYTES) {
@@ -3347,7 +3510,7 @@
         }
       }
 
-      const validTracks = rec.tracks.filter(tr => loadedIds.has(tr.fileId));
+      const validTracks = rec.tracks.filter(tr => tr.fileId === null || loadedIds.has(tr.fileId));
       if (validTracks.length === 0) return false;
 
       for (const tr of state.tracks) destroyTrackAudioNode(tr.id);
@@ -4106,6 +4269,16 @@
             workletLoaded = false;
             state.useWorklet = false;
           }
+          try {
+            const rBlob = new Blob([RECORDER_WORKLET_CODE], { type: 'application/javascript' });
+            const rUrl = URL.createObjectURL(rBlob);
+            await audioCtx.audioWorklet.addModule(rUrl);
+            URL.revokeObjectURL(rUrl);
+            recWorkletLoaded = true;
+          } catch (err) {
+            console.warn('Recorder AudioWorklet load failed, using fallback:', err);
+            recWorkletLoaded = false;
+          }
         } else {
           workletLoaded = false;
           state.useWorklet = false;
@@ -4542,6 +4715,431 @@
     if (n && n.worklet) n.worklet.port.postMessage({ type: 'setClips', clips: track.clips });
   }
 
+  function syncTrackBufferToWorklet(track) {
+    const n = ensureTrackAudioNode(track);
+    if (!n) return;
+    const file = state.files.get(track.fileId);
+    if (n.worklet && file && file.audioBuffer) {
+      const left = file.audioBuffer.getChannelData(0);
+      const right = file.audioBuffer.numberOfChannels > 1 ? file.audioBuffer.getChannelData(1) : left;
+      n.worklet.port.postMessage({ type: 'setBuffer', left, right, sr: file.audioBuffer.sampleRate });
+      n.worklet.port.postMessage({ type: 'setAcid', acid: file.acid });
+      n.worklet.port.postMessage({ type: 'setClips', clips: track.clips });
+      n.worklet.port.postMessage({ type: 'setKey', projectKey: state.projectKey });
+    }
+  }
+
+  /* ==================== LIVE AUDIO RECORDING, METRONOME & COUNT-IN ==================== */
+  function playMetronomeClick(isAccent, whenSec) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const t = whenSec !== undefined ? whenSec : audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = isAccent ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(isAccent ? 1080 : 760, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(isAccent ? 0.28 : 0.16, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.055);
+  }
+
+  function pushRecordedPcmBlock(l, r) {
+    if (!state.isRecording || !l || l.length === 0) return;
+    recChunksL.push(l);
+    recChunksR.push(r || l);
+    recSampleCount += l.length;
+    for (let i = 0; i < l.length; i++) {
+      const a = Math.max(Math.abs(l[i]), r ? Math.abs(r[i]) : 0);
+      if (a > recBucketMax) recBucketMax = a;
+      recBucketCount++;
+      if (recBucketCount >= recBucketSize) {
+        liveRecPeaks.push(recBucketMax);
+        recBucketMax = 0;
+        recBucketCount = 0;
+      }
+    }
+  }
+
+  async function refreshAudioInputDevices() {
+    const sel = document.getElementById('rec-device-select');
+    if (!sel) return;
+    sel.innerHTML = '';
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = 'Default Microphone / Line In';
+    sel.appendChild(defOpt);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      const inputs = list.filter(d => d.kind === 'audioinput');
+      inputs.forEach((d, idx) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || ('Audio Input ' + (idx + 1));
+        if (state.recDeviceId && d.deviceId === state.recDeviceId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    } catch (e) {}
+  }
+
+  function updateInputBtnVisual() {
+    const b = document.getElementById('btn-audio-input');
+    if (b) b.classList.toggle('input-live', !!micStream);
+  }
+
+  function updateRecButtonVisual() {
+    const b = document.getElementById('btn-record');
+    if (!b) return;
+    b.classList.toggle('rec-on', !!state.isRecording);
+    b.classList.toggle('rec-countin', !!state.isCountingIn);
+    b.title = state.isRecording ? 'Stop Recording (R / Space)' : (state.isCountingIn ? 'Cancel Count-In (Esc / Space)' : 'Record (R)');
+  }
+
+  async function ensureMicInputStream(forceRestart) {
+    await resumeAudio();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Microphone recording is unavailable in this browser');
+      return false;
+    }
+    if (micStream && !forceRestart) {
+      const active = micStream.getAudioTracks().some(t => t.readyState === 'live');
+      if (active) return true;
+    }
+    releaseMicInputStream(true);
+    const statusEl = document.getElementById('rec-modal-status');
+    try {
+      const constraints = {
+        audio: {
+          echoCancellation: !state.recRawMode,
+          noiseSuppression: !state.recRawMode,
+          autoGainControl: !state.recRawMode
+        }
+      };
+      if (state.recDeviceId) constraints.audio.deviceId = { exact: state.recDeviceId };
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (e1) {
+        if (state.recDeviceId) {
+          state.recDeviceId = '';
+          safeStorageSet('mixlab_rec_device', '');
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } else {
+          throw e1;
+        }
+      }
+      micSourceNode = audioCtx.createMediaStreamSource(micStream);
+      recInputAnalyser = audioCtx.createAnalyser();
+      recInputAnalyser.fftSize = 256;
+      recMonitorGain = audioCtx.createGain();
+      recMonitorGain.gain.value = state.recMonitor ? 0.85 : 0;
+      recSilentSink = audioCtx.createGain();
+      recSilentSink.gain.value = 0;
+
+      micSourceNode.connect(recInputAnalyser);
+      micSourceNode.connect(recMonitorGain);
+      recMonitorGain.connect(masterGainNode);
+
+      if (recWorkletLoaded && audioCtx.audioWorklet) {
+        recCaptureNode = new AudioWorkletNode(audioCtx, 'mixlab-recorder-processor', { numberOfInputs: 1, numberOfOutputs: 1 });
+        recCaptureNode.port.onmessage = (ev) => {
+          const d = ev.data;
+          if (d && d.type === 'pcm') pushRecordedPcmBlock(d.l, d.r);
+        };
+        micSourceNode.connect(recCaptureNode);
+        recCaptureNode.connect(recSilentSink);
+        recSilentSink.connect(audioCtx.destination);
+      } else if (audioCtx.createScriptProcessor) {
+        recCaptureNode = audioCtx.createScriptProcessor(2048, 2, 1);
+        recCaptureNode.onaudioprocess = (ev) => {
+          if (!state.isRecording) return;
+          const ib = ev.inputBuffer;
+          const l = new Float32Array(ib.getChannelData(0));
+          const r = ib.numberOfChannels > 1 ? new Float32Array(ib.getChannelData(1)) : new Float32Array(l);
+          pushRecordedPcmBlock(l, r);
+        };
+        micSourceNode.connect(recCaptureNode);
+        recCaptureNode.connect(recSilentSink);
+        recSilentSink.connect(audioCtx.destination);
+      }
+      recBucketSize = Math.max(512, Math.round(audioCtx.sampleRate / 45));
+      updateInputBtnVisual();
+      await refreshAudioInputDevices();
+      if (statusEl) {
+        const trk = micStream.getAudioTracks()[0];
+        statusEl.textContent = 'Input active: ' + (trk && trk.label ? trk.label : 'Microphone');
+      }
+      return true;
+    } catch (err) {
+      console.warn('Mic open failed:', err);
+      const msg = (err && err.name === 'NotAllowedError')
+        ? 'Microphone permission denied — allow mic access in your browser.'
+        : 'Could not open microphone input.';
+      showToast(msg);
+      if (statusEl) statusEl.textContent = msg;
+      releaseMicInputStream(true);
+      return false;
+    }
+  }
+
+  function releaseMicInputStream(force) {
+    const anyArmed = state.tracks.some(t => t.armed);
+    const modalOpen = document.getElementById('modal-audio-input')?.classList.contains('open');
+    if (!force && (anyArmed || modalOpen || state.isRecording || state.isCountingIn)) return;
+    try { if (recCaptureNode && recCaptureNode.port) recCaptureNode.port.postMessage({ type: 'setRecording', recording: false }); } catch (e) {}
+    try { if (recCaptureNode) { recCaptureNode.onaudioprocess = null; recCaptureNode.disconnect(); } } catch (e) {}
+    try { if (recMonitorGain) recMonitorGain.disconnect(); } catch (e) {}
+    try { if (recInputAnalyser) recInputAnalyser.disconnect(); } catch (e) {}
+    try { if (recSilentSink) recSilentSink.disconnect(); } catch (e) {}
+    try { if (micSourceNode) micSourceNode.disconnect(); } catch (e) {}
+    if (micStream) {
+      try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    }
+    micStream = null;
+    micSourceNode = null;
+    recInputAnalyser = null;
+    recMonitorGain = null;
+    recCaptureNode = null;
+    recSilentSink = null;
+    updateInputBtnVisual();
+  }
+
+  async function setTrackArmed(trackId, armed) {
+    const target = state.tracks.find(t => t.id === trackId);
+    if (!target) return;
+    if (armed) {
+      const ok = await ensureMicInputStream(false);
+      if (!ok) {
+        target.armed = false;
+        renderTrackHeaders();
+        return;
+      }
+      for (const tr of state.tracks) tr.armed = (tr.id === trackId);
+      state.selectedTrackId = trackId;
+    } else {
+      target.armed = false;
+      releaseMicInputStream(false);
+    }
+    renderTrackHeaders();
+    drawTimeline();
+  }
+
+  async function addEmptyAudioTrack(armNow) {
+    const before = cloneArrangement();
+    let maxN = 0;
+    for (const tr of state.tracks) {
+      const m = String(tr.name || '').match(/^Audio (\d+)$/);
+      if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
+    }
+    const trName = 'Audio ' + (maxN + 1);
+    const color = TRACK_COLORS[state.tracks.length % TRACK_COLORS.length];
+    const track = {
+      id: 'tr_' + Math.random().toString(36).slice(2, 9),
+      name: trName,
+      fileId: null,
+      color,
+      volume: 0.85,
+      pan: 0,
+      mute: false,
+      solo: false,
+      armed: false,
+      fx: defaultTrackFx(),
+      envelopes: defaultTrackEnvelopes(),
+      clips: []
+    };
+    state.tracks.push(track);
+    state.selectedTrackId = track.id;
+    ensureTrackAudioNode(track);
+    commitHistory('Insert Audio Track', before);
+    updateEmptyState();
+    renderTrackHeaders();
+    resizeTimelineCanvas();
+    scrollTrackIntoView(state.tracks.length - 1);
+    if (armNow) {
+      await setTrackArmed(track.id, true);
+    }
+    return track;
+  }
+
+  function cancelCountIn() {
+    if (recCountInTimer) {
+      clearTimeout(recCountInTimer);
+      recCountInTimer = null;
+    }
+    state.isCountingIn = false;
+    state.countInBeat = 0;
+    updateRecButtonVisual();
+    drawTimeline();
+  }
+
+  async function toggleRecording() {
+    if (state.isRecording) {
+      await stopRecording(false);
+    } else if (state.isCountingIn) {
+      cancelCountIn();
+      showToast('Count-in cancelled');
+    } else {
+      await startRecording();
+    }
+  }
+
+  async function startRecording() {
+    if (state.isRecording || state.isCountingIn) return;
+    stopAudition();
+    if (state.isPlaying) stopPlayback('cursor');
+    let armedTrack = state.tracks.find(t => t.armed);
+    if (!armedTrack) {
+      armedTrack = await addEmptyAudioTrack(true);
+    }
+    if (!armedTrack || !armedTrack.armed) return;
+    const ok = await ensureMicInputStream(false);
+    if (!ok) return;
+
+    recStartBeat = state.cursorBeat;
+    recTargetTrackId = armedTrack.id;
+    recChunksL = [];
+    recChunksR = [];
+    liveRecPeaks = [];
+    recSampleCount = 0;
+    recBucketMax = 0;
+    recBucketCount = 0;
+
+    const beginCapture = async () => {
+      state.isCountingIn = false;
+      state.countInBeat = 0;
+      state.isRecording = true;
+      lastMetroBeat = -1;
+      if (recCaptureNode && recCaptureNode.port) {
+        recCaptureNode.port.postMessage({ type: 'setRecording', recording: true });
+      }
+      updateRecButtonVisual();
+      await startPlayback(recStartBeat);
+      showToast('Recording on ' + armedTrack.name + '…');
+    };
+
+    if (state.countInEnabled) {
+      state.isCountingIn = true;
+      const beatMs = 60000 / Math.max(50, Math.min(200, state.bpm));
+      let countStep = 1;
+      const stepFn = () => {
+        if (!state.isCountingIn) return;
+        if (countStep <= 4) {
+          state.countInBeat = countStep;
+          playMetronomeClick(countStep === 1);
+          updateRecButtonVisual();
+          drawTimeline();
+          countStep += 1;
+          recCountInTimer = setTimeout(stepFn, beatMs);
+        } else {
+          recCountInTimer = null;
+          beginCapture();
+        }
+      };
+      stepFn();
+    } else {
+      await beginCapture();
+    }
+  }
+
+  async function stopRecording(discard) {
+    if (state.isCountingIn) {
+      cancelCountIn();
+      return;
+    }
+    if (!state.isRecording) return;
+    if (recCaptureNode && recCaptureNode.port) {
+      try { recCaptureNode.port.postMessage({ type: 'setRecording', recording: false }); } catch (e) {}
+    }
+    state.isRecording = false;
+    updateRecButtonVisual();
+    if (state.isPlaying && !isStoppingFromRecord) {
+      isStoppingFromRecord = true;
+      try { stopPlayback('cursor'); } finally { isStoppingFromRecord = false; }
+    }
+
+    const totalSamples = recSampleCount;
+    const chunksL = recChunksL;
+    const chunksR = recChunksR;
+    const targetId = recTargetTrackId;
+    const startB = recStartBeat;
+    recChunksL = [];
+    recChunksR = [];
+    liveRecPeaks = [];
+    recSampleCount = 0;
+    recTargetTrackId = null;
+
+    if (discard || totalSamples < 512 || !audioCtx) {
+      drawTimeline();
+      showToast('Recording cancelled');
+      return;
+    }
+
+    const sr = audioCtx.sampleRate;
+    const mergedL = new Float32Array(totalSamples);
+    const mergedR = new Float32Array(totalSamples);
+    let off = 0;
+    for (let i = 0; i < chunksL.length; i++) {
+      mergedL.set(chunksL[i], off);
+      mergedR.set(chunksR[i], off);
+      off += chunksL[i].length;
+    }
+
+    const durationSec = totalSamples / sr;
+    const clipBeats = Math.max(0.25, durationSec * (state.bpm / 60));
+    recTakeCounter += 1;
+    const targetTrack = state.tracks.find(t => t.id === targetId);
+    const safePrefix = ((targetTrack && targetTrack.name) ? targetTrack.name : 'Audio').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24);
+    const recName = 'Rec_' + safePrefix + '_' + String(recTakeCounter).padStart(2, '0') + '.wav';
+    const acidMeta = { type: 'oneshot', bpm: state.bpm, beats: Math.max(1, Math.round(clipBeats)), rootNote: -1 };
+    const wavBuf = buildAcidizedWavBuffer(mergedL, mergedR, sr, acidMeta).buffer;
+    const recFile = await registerAudioFile(recName, 'Recorded Audio', wavBuf);
+    if (!recFile) {
+      showToast('Could not save recording');
+      return;
+    }
+    recFile.acid = acidMeta;
+
+    const before = cloneArrangement();
+    let destTrack = targetTrack;
+    if (!destTrack) {
+      destTrack = addTrackForFile(recFile);
+    } else if (destTrack.fileId === null) {
+      destTrack.fileId = recFile.id;
+      syncTrackBufferToWorklet(destTrack);
+    } else {
+      // Preserve previous loop/take on the armed track — place new take right below
+      const newTr = addTrackForFile(recFile);
+      const tIdx = state.tracks.indexOf(destTrack);
+      const curIdx = state.tracks.indexOf(newTr);
+      if (tIdx >= 0 && curIdx > tIdx + 1) {
+        state.tracks.splice(curIdx, 1);
+        state.tracks.splice(tIdx + 1, 0, newTr);
+      }
+      destTrack.armed = false;
+      newTr.armed = true;
+      destTrack = newTr;
+    }
+
+    const clip = makeClip(startB, clipBeats, 0, 0);
+    destTrack.clips.push(clip);
+    updateAutoCrossfades(destTrack);
+    selectClip(clip.id);
+    state.selectedTrackId = destTrack.id;
+    syncTrackClipsToWorklet(destTrack);
+    triggerFallbackRefresh();
+    commitHistory('Record Audio', before);
+    updateEmptyState();
+    renderFolderTree();
+    renderExplorerTable();
+    renderTrackHeaders();
+    resizeTimelineCanvas();
+    drawTimeline();
+    scheduleAutosave();
+    showToast('Recorded ' + recName + ' (' + durationSec.toFixed(1) + 's)');
+  }
+
   function scheduleClipFades(gainParam, clip, startTimeSec, startOffsetBeats, secPerBeat) {
     const evGain = (clip.gain !== undefined && isFinite(clip.gain)) ? Math.max(0, Math.min(2.0, clip.gain)) : 1.0;
     const fi = Math.max(0, clip.fadeInBeats || 0);
@@ -4725,6 +5323,7 @@
       state.playheadBeat = Math.max(0, fromBeat);
     }
     resetMasterPeaks();
+    lastMetroBeat = -1;
     state.isPlaying = true;
     lastFrameTime = performance.now();
     lastAudioTime = (audioCtx && audioCtx.state === 'running') ? audioCtx.currentTime : null;
@@ -4751,9 +5350,18 @@
   }
 
   function stopPlayback(mode) {
+    if (state.isCountingIn && !isStoppingFromRecord) {
+      cancelCountIn();
+      return;
+    }
+    if (state.isRecording && !isStoppingFromRecord) {
+      stopRecording(false);
+      return;
+    }
     ++playSessionId;
     stopAudition();
     state.isPlaying = false;
+    lastMetroBeat = -1;
     lastAudioTime = null;
     if (mode === 'zero' || mode === true) {
       state.cursorBeat = 0;
@@ -5293,6 +5901,7 @@
       const el = document.createElement('div');
       el.className = 'track-hdr'
         + (tr.id === selTrackId ? ' selected-track' : '')
+        + (tr.armed ? ' track-armed' : '')
         + (grp ? ' in-group' : '')
         + (effMuted ? ' track-muted' : '')
         + (!trAudible ? ' track-inactive' : '')
@@ -5300,11 +5909,13 @@
       if (grp) el.style.setProperty('--grp-color', grp.color);
       const muteCls = tr.mute ? 'mute-on' : (inhMuted ? 'mute-inherited' : '');
       const muteTitle = inhMuted ? ('Muted by group "' + grp.name + '"') : 'Mute';
+      const armSvg = '<svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor"><circle cx="6" cy="6" r="4.5"/></svg>';
       el.innerHTML =
         '<div class="th-top">' +
           '<span class="th-num-badge tabular" style="background:' + tr.color + '">' + (idx + 1) + '</span>' +
           '<span class="th-name" title="' + tr.name + '">' + tr.name + '</span>' +
           '<div class="th-btns">' +
+            '<button class="micro-btn arm-btn ' + (tr.armed ? 'arm-on' : '') + '" data-act="arm" title="' + (tr.armed ? 'Disarm Track' : 'Arm Track for Recording') + '">' + armSvg + '</button>' +
             '<button class="micro-btn ' + muteCls + '" data-act="mute" title="' + muteTitle + '">M</button>' +
             '<button class="micro-btn ' + (tr.solo ? 'solo-on' : '') + '" data-act="solo" title="Solo">S</button>' +
             '<button class="micro-btn ' + (hasFx ? 'fx-on' : '') + '" data-act="fx" title="Track FX">FX</button>' +
@@ -5314,7 +5925,7 @@
           '</div>' +
         '</div>' +
         '<div class="th-meter-row">' +
-          '<span class="th-lbl-xs">Out</span>' +
+          '<span class="th-lbl-xs' + (tr.armed ? ' armed-in' : '') + '">' + (tr.armed ? 'In' : 'Out') + '</span>' +
           '<div class="th-hmeter">' +
             '<div class="th-hmeter-fill" id="meter-' + tr.id + '"></div>' +
             '<div class="th-hmeter-ticks"></div>' +
@@ -5347,6 +5958,10 @@
           renderTrackHeaders();
           drawTimeline();
         }
+      });
+      el.querySelector('[data-act="arm"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setTrackArmed(tr.id, !tr.armed);
       });
       el.querySelector('[data-act="mute"]').addEventListener('click', () => {
         tr.mute = !tr.mute; updateAllTrackGains(); renderTrackHeaders(); drawTimeline();
@@ -6200,6 +6815,66 @@
         ctx.setLineDash([]);
         ctx.restore();
       }
+    }
+
+    // Live Recording Clip & Waveform Overlay
+    if (state.isRecording && recTargetTrackId) {
+      const recRow = rowByTrackId.get(recTargetTrackId);
+      if (recRow) {
+        const rx = Math.round(recStartBeat * state.pxPerBeat);
+        const curBeat = Math.max(recStartBeat + 0.15, state.playheadBeat);
+        const rw = Math.max(6, Math.round((curBeat - recStartBeat) * state.pxPerBeat));
+        const ry = recRow.y + padY;
+        const rh = Math.max(12, recRow.h - padY * 2);
+        const midY = ry + rh / 2;
+        ctx.save();
+        ctx.fillStyle = isDark ? 'rgba(185, 28, 28, 0.36)' : 'rgba(220, 38, 38, 0.22)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Live waveform peaks
+        if (liveRecPeaks.length > 0 && rw > 8) {
+          ctx.fillStyle = isDark ? '#fca5a5' : '#b91c1c';
+          const barMax = Math.max(1, Math.min(liveRecPeaks.length, rw - 4));
+          const step = liveRecPeaks.length / barMax;
+          for (let bi = 0; bi < barMax; bi++) {
+            const pk = liveRecPeaks[Math.min(liveRecPeaks.length - 1, Math.floor(bi * step))];
+            const bh = Math.max(2, pk * (rh * 0.44));
+            ctx.fillRect(rx + 2 + bi * ((rw - 4) / barMax), midY - bh, Math.max(1, (rw - 4) / barMax - 0.3), bh * 2);
+          }
+        }
+        // REC badge
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(rx + 4, ry + 4, 34, 13);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 8.5px ui-monospace, "SF Mono", Menlo, monospace';
+        ctx.fillText('● REC', rx + 7, ry + 13.5);
+        ctx.restore();
+      }
+    }
+
+    // Count-In HUD Overlay
+    if (state.isCountingIn && state.countInBeat > 0) {
+      ctx.save();
+      const boxW = 148, boxH = 44;
+      const bx = scrollX + (viewW - boxW) / 2;
+      const by = scrollY + RULER_H + Math.max(16, (viewH - RULER_H - boxH) / 2 - 20);
+      ctx.fillStyle = 'rgba(18, 22, 28, 0.90)';
+      ctx.strokeStyle = '#eab834';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eab834';
+      ctx.font = '700 13px ui-monospace, "SF Mono", Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('COUNT-IN  ' + state.countInBeat, bx + boxW / 2, by + 27);
+      ctx.restore();
     }
 
     // ACID Flashing Edit Cursor (when stopped) & Solid Moving Playhead (when playing)
@@ -9813,7 +10488,10 @@
   /* ==================== MODALS & POPOVERS ==================== */
   function closeAllPopovers() { document.querySelectorAll('.popover-menu').forEach(m => m.classList.remove('open')); }
   function openModal(id) { document.getElementById(id).classList.add('open'); }
-  function closeAllModals() { document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open')); }
+  function closeAllModals() {
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    releaseMicInputStream(false);
+  }
 
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAllModals));
   document.addEventListener('click', (e) => { if (!e.target.closest('.pop-wrap')) closeAllPopovers(); });
@@ -10656,8 +11334,20 @@
         dt = wallDt;
       }
       state.playheadBeat += Math.min(0.25, Math.max(0, dt)) * (state.bpm / 60);
-      if (state.loopEnabled && state.playheadBeat >= state.loopEndBeat) {
+      if (state.isRecording && state.playheadBeat >= state.totalBars * 4 - 8) {
+        state.totalBars += 16;
+        resizeTimelineCanvas();
+      }
+      if (state.metronomeEnabled) {
+        const curBeatInt = Math.floor(state.playheadBeat);
+        if (curBeatInt !== lastMetroBeat && curBeatInt >= 0) {
+          lastMetroBeat = curBeatInt;
+          playMetronomeClick(curBeatInt % 4 === 0);
+        }
+      }
+      if (!state.isRecording && state.loopEnabled && state.playheadBeat >= state.loopEndBeat) {
         state.playheadBeat = state.loopStartBeat;
+        lastMetroBeat = -1;
         resetMasterPeaks();
         if (!state.useWorklet) scheduleFallbackPlayback();
       } else if (!state.useWorklet) {
@@ -10687,8 +11377,8 @@
         const el = document.getElementById('meter-' + tr.id);
         const dbEl = document.getElementById('meter-db-' + tr.id);
         const n = trackNodes.get(tr.id);
-        if (el && n) {
-          const pk = getPeak(n.analyser);
+        if (el && (n || (tr.armed && recInputAnalyser))) {
+          const pk = (tr.armed && recInputAnalyser) ? getPeak(recInputAnalyser) : getPeak(n.analyser);
           const db = linToDbVal(pk);
           const norm = dbToMeterNorm(db);
           el.style.setProperty('--lvl', Math.min(100, Math.round(norm * 100)) + '%');
@@ -10698,6 +11388,16 @@
           }
         }
       }
+    }
+
+    // Input modal live meter
+    if (recInputAnalyser && document.getElementById('modal-audio-input')?.classList.contains('open')) {
+      const mPk = getPeak(recInputAnalyser);
+      const mDb = linToDbVal(mPk);
+      const mFill = document.getElementById('rec-modal-meter-fill');
+      const mDbEl = document.getElementById('rec-modal-meter-db');
+      if (mFill) mFill.style.width = Math.min(100, Math.round(dbToMeterNorm(mDb) * 100)) + '%';
+      if (mDbEl) mDbEl.textContent = mPk < 0.0005 ? '-Inf.' : ((mDb >= 0 ? '+' : '') + mDb.toFixed(1) + ' dB');
     }
 
     const barDecay = Math.min(0.15, Math.max(0.008, Math.max(0, dt) * 1.15));
@@ -11382,6 +12082,44 @@
     initBlankProject();
     await clearAutosave();
   });
+  document.getElementById('act-add-audio-track').addEventListener('click', () => { closeAllPopovers(); addEmptyAudioTrack(true); });
+  document.getElementById('btn-add-audio-track').addEventListener('click', () => addEmptyAudioTrack(true));
+  document.getElementById('btn-rec-add-arm').addEventListener('click', async () => { closeAllModals(); await addEmptyAudioTrack(true); });
+  document.getElementById('btn-record').addEventListener('click', () => toggleRecording());
+  document.getElementById('btn-metro').addEventListener('click', () => {
+    state.metronomeEnabled = !state.metronomeEnabled;
+    document.getElementById('btn-metro').classList.toggle('metro-on', state.metronomeEnabled);
+    showToast('Metronome ' + (state.metronomeEnabled ? 'on' : 'off'));
+  });
+  document.getElementById('btn-countin').addEventListener('click', () => {
+    state.countInEnabled = !state.countInEnabled;
+    document.getElementById('btn-countin').classList.toggle('countin-on', state.countInEnabled);
+    showToast('Count-in ' + (state.countInEnabled ? '1 bar' : 'off'));
+  });
+  document.getElementById('btn-audio-input').addEventListener('click', async () => {
+    document.getElementById('rec-monitor-toggle').checked = !!state.recMonitor;
+    document.getElementById('rec-raw-toggle').checked = !!state.recRawMode;
+    openModal('modal-audio-input');
+    await ensureMicInputStream(false);
+    await refreshAudioInputDevices();
+  });
+  document.getElementById('btn-rec-refresh-devices').addEventListener('click', refreshAudioInputDevices);
+  document.getElementById('rec-device-select').addEventListener('change', async (e) => {
+    state.recDeviceId = e.target.value || '';
+    safeStorageSet('mixlab_rec_device', state.recDeviceId);
+    if (micStream) await ensureMicInputStream(true);
+  });
+  document.getElementById('rec-monitor-toggle').addEventListener('change', (e) => {
+    state.recMonitor = !!e.target.checked;
+    if (recMonitorGain && audioCtx) {
+      recMonitorGain.gain.setTargetAtTime(state.recMonitor ? 0.85 : 0, audioCtx.currentTime, 0.01);
+    }
+    showToast('Input monitoring ' + (state.recMonitor ? 'ON (use headphones!)' : 'off'));
+  });
+  document.getElementById('rec-raw-toggle').addEventListener('change', async (e) => {
+    state.recRawMode = !!e.target.checked;
+    if (micStream) await ensureMicInputStream(true);
+  });
   document.getElementById('act-load-demo').addEventListener('click', () => { closeAllPopovers(); loadDemoSong(); });
   document.getElementById('btn-load-demo').addEventListener('click', loadDemoSong);
 
@@ -11772,11 +12510,26 @@
     if (e.code === 'Space') {
       e.preventDefault();
       if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'SELECT' || tgt.tagName === 'BUTTON')) tgt.blur();
-      if (e.shiftKey) startPlayback(0);
+      if (state.isRecording || state.isCountingIn) stopRecording(false);
+      else if (e.shiftKey) startPlayback(0);
       else state.isPlaying ? stopPlayback('cursor') : startPlayback(state.cursorBeat);
     }
+    else if (e.key === 'r' || e.key === 'R') {
+      if (mod || e.altKey) return;
+      e.preventDefault();
+      toggleRecording();
+    }
+    else if (e.key === 'k' || e.key === 'K') {
+      if (mod || e.altKey) return;
+      state.metronomeEnabled = !state.metronomeEnabled;
+      document.getElementById('btn-metro').classList.toggle('metro-on', state.metronomeEnabled);
+      showToast('Metronome ' + (state.metronomeEnabled ? 'on' : 'off'));
+    }
     else if (e.key === 'Enter') { e.preventDefault(); state.isPlaying ? stopPlayback('pause') : startPlayback(state.cursorBeat); }
-    else if (e.key === 'Escape') { stopAudition(); closeFadeMenu(); closeAllPopovers(); }
+    else if (e.key === 'Escape') {
+      if (state.isCountingIn) cancelCountIn();
+      stopAudition(); closeFadeMenu(); closeAllPopovers();
+    }
     else if (e.key === 'Home') { e.preventDefault(); setEditCursor(0); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (e.shiftKey) zoomVerticalBy(1.22); else zoomHorizontalBy(1.32); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); if (e.shiftKey) zoomVerticalBy(1 / 1.22); else zoomHorizontalBy(1 / 1.32); }
