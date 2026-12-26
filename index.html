@@ -2061,6 +2061,24 @@
   </div>
 </div>
 
+<!-- ACID-Style Crash / Unsaved Session Recovery Modal -->
+<div class="modal-backdrop" id="modal-recover">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-head">
+      <span>Recover Previous Session?</span>
+      <button class="daw-btn compact icon-only" data-close="modal-recover" title="Close (keep blank for now)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);line-height:1.45;">MixLab found an unsaved session from last time (closed without saving, reloaded, or crashed). Would you like to restore it?</p>
+      <div id="recover-summary" style="padding:10px 12px;border-radius:5px;background:var(--bg-panel-alt);border:1px solid var(--border);font-size:11.5px;line-height:1.55;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="daw-btn compact" id="btn-recover-discard">Discard &amp; Start Blank</button>
+      <button class="daw-btn compact primary" id="btn-recover-restore">Restore Session</button>
+    </div>
+  </div>
+</div>
+
 <!-- Project Import Progress Modal -->
 <div class="modal-backdrop" id="modal-import-progress">
   <div class="modal-card" style="width:360px;">
@@ -2982,7 +3000,114 @@
   let autosaveInFlight = false;
   let autosavePendingAgain = false;
   let isRestoringAutosave = false;
+  let hasUnsavedChanges = false;
   let lastAutosaveFingerprint = '';
+  let lastAutosavePath = '';
+  let pendingRecovery = null;
+  const AUTOSAVE_MAX_SERVER_AUDIO_BYTES = 12 * 1024 * 1024;
+
+  function abToBase64(ab) {
+    const bytes = new Uint8Array(ab);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToAb(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function serializeAutosaveForServer(rec) {
+    const outFiles = (rec.files || []).map(fm => {
+      if (fm.source === 'embedded' && fm.audioBytes) {
+        if (fm.audioBytes.byteLength > AUTOSAVE_MAX_SERVER_AUDIO_BYTES) {
+          return null;
+        }
+        return {
+          id: fm.id, source: 'embedded', name: fm.name,
+          folderPath: fm.folderPath, acid: fm.acid,
+          audioB64: abToBase64(fm.audioBytes)
+        };
+      }
+      return fm;
+    }).filter(Boolean);
+    return {
+      id: rec.id, version: rec.version, savedAt: rec.savedAt,
+      projectName: rec.projectName, bpm: rec.bpm, projectKey: rec.projectKey,
+      loopEnabled: rec.loopEnabled, loopStartBeat: rec.loopStartBeat, loopEndBeat: rec.loopEndBeat,
+      autoCrossfade: rec.autoCrossfade,
+      masterGain: rec.masterGain, masterGainL: rec.masterGainL, masterGainR: rec.masterGainR,
+      masterFx: rec.masterFx, groups: rec.groups, tracks: rec.tracks, files: outFiles
+    };
+  }
+
+  async function serverPutAutosave(rec) {
+    if (!state.serverAvailable) return null;
+    try {
+      const payload = serializeAutosaveForServer(rec);
+      const resp = await fetch('/api/autosave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      return (data && data.ok) ? (data.path || '') : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function serverBeaconAutosave(rec) {
+    if (!state.serverAvailable || !navigator.sendBeacon) return;
+    try {
+      const payload = serializeAutosaveForServer(rec);
+      const json = JSON.stringify(payload);
+      if (json.length <= 60 * 1024) {
+        const blob = new Blob([json], { type: 'application/json' });
+        navigator.sendBeacon('/api/autosave', blob);
+      }
+    } catch (e) {}
+  }
+
+  async function serverGetAutosave() {
+    if (!state.serverAvailable) return null;
+    try {
+      const resp = await fetch('/api/autosave', { cache: 'no-store' });
+      if (!resp.ok) return null;
+      const res = await resp.json();
+      if (!res || !res.exists || !res.data || !Array.isArray(res.data.tracks) || res.data.tracks.length === 0) return null;
+      const rec = res.data;
+      if (Array.isArray(rec.files)) {
+        rec.files = rec.files.map(fm => {
+          if (fm && fm.source === 'embedded' && fm.audioB64 && !fm.audioBytes) {
+            try { return { ...fm, audioBytes: base64ToAb(fm.audioB64) }; } catch (e) { return null; }
+          }
+          return fm;
+        }).filter(Boolean);
+      }
+      return { rec, path: res.path || '' };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function serverClearAutosave() {
+    if (!state.serverAvailable) return;
+    try {
+      await fetch('/api/autosave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear' })
+      });
+    } catch (e) {}
+  }
 
   function openAutosaveDb() {
     return new Promise((resolve, reject) => {
@@ -3054,11 +3179,14 @@
     return hh + ':' + mm;
   }
 
-  function updateAutosaveBadge(text, isSaving) {
+  function updateAutosaveBadge(text, isSaving, titleText) {
     const el = document.getElementById('autosave-badge');
     if (!el) return;
     el.textContent = text || '';
     el.classList.toggle('saving', !!isSaving);
+    if (titleText !== undefined) el.title = titleText;
+    else if (lastAutosavePath) el.title = 'Autosaved to ' + lastAutosavePath;
+    else el.title = 'Automatic local session backup';
   }
 
   function computeAutosaveFingerprint() {
@@ -3160,16 +3288,23 @@
     try {
       const rec = buildAutosaveRecord();
       if (!rec) {
-        await idbClearAutosave();
+        hasUnsavedChanges = false;
+        lastAutosavePath = '';
+        await Promise.all([idbClearAutosave(), serverClearAutosave()]);
         lastAutosaveFingerprint = '';
-        updateAutosaveBadge('', false);
+        updateAutosaveBadge('', false, 'Automatic local session backup');
         return;
       }
       updateAutosaveBadge('Saving…', true);
-      const ok = await idbPutAutosave(rec);
-      if (ok) {
+      const [idbOk, srvPath] = await Promise.all([
+        idbPutAutosave(rec),
+        serverPutAutosave(rec)
+      ]);
+      if (srvPath) lastAutosavePath = srvPath;
+      if (idbOk || srvPath) {
         lastAutosaveFingerprint = computeAutosaveFingerprint();
-        updateAutosaveBadge('Autosaved ' + formatAutosaveTime(rec.savedAt), false);
+        const tip = srvPath ? ('Autosaved to ' + srvPath) : 'Autosaved in browser storage';
+        updateAutosaveBadge('Autosaved ' + formatAutosaveTime(rec.savedAt), false, tip);
       } else {
         updateAutosaveBadge('', false);
       }
@@ -3185,6 +3320,7 @@
   function scheduleAutosave(immediate) {
     if (isRestoringAutosave) return;
     autosaveDirty = true;
+    hasUnsavedChanges = state.tracks.length > 0;
     if (immediate) {
       performAutosave();
       return;
@@ -3197,13 +3333,14 @@
     clearTimeout(autosaveTimer);
     autosaveTimer = null;
     autosaveDirty = false;
+    hasUnsavedChanges = false;
     lastAutosaveFingerprint = '';
-    updateAutosaveBadge('', false);
-    await idbClearAutosave();
+    lastAutosavePath = '';
+    updateAutosaveBadge('', false, 'Automatic local session backup');
+    await Promise.all([idbClearAutosave(), serverClearAutosave()]);
   }
 
-  async function restoreAutosavedProject() {
-    const rec = await idbGetAutosave();
+  async function restoreAutosavedRecord(rec) {
     if (!rec || !Array.isArray(rec.tracks) || rec.tracks.length === 0) return false;
     isRestoringAutosave = true;
     try {
@@ -3284,6 +3421,7 @@
       resizeTimelineCanvas();
       zoomToComfortableView();
       lastAutosaveFingerprint = computeAutosaveFingerprint();
+      hasUnsavedChanges = true;
       updateAutosaveBadge('Restored ' + formatAutosaveTime(rec.savedAt), false);
       const skipped = rec.tracks.length - validTracks.length;
       const extra = skipped > 0 ? (' · ' + skipped + ' unavailable') : '';
@@ -3292,6 +3430,49 @@
     } finally {
       isRestoringAutosave = false;
     }
+  }
+
+  async function offerAutosaveRecovery() {
+    const [srvRes, idbRec] = await Promise.all([
+      serverGetAutosave(),
+      idbGetAutosave()
+    ]);
+    let chosenRec = null;
+    let chosenLoc = 'Browser storage';
+    const srvValid = srvRes && srvRes.rec && Array.isArray(srvRes.rec.tracks) && srvRes.rec.tracks.length > 0;
+    const idbValid = idbRec && Array.isArray(idbRec.tracks) && idbRec.tracks.length > 0;
+    if (srvValid && idbValid) {
+      if ((srvRes.rec.savedAt || 0) >= (idbRec.savedAt || 0)) {
+        chosenRec = srvRes.rec;
+        chosenLoc = srvRes.path || 'Documents\\MixLab Autosave\\autosave.json';
+      } else {
+        chosenRec = idbRec;
+        chosenLoc = 'Browser storage';
+      }
+    } else if (srvValid) {
+      chosenRec = srvRes.rec;
+      chosenLoc = srvRes.path || 'Documents\\MixLab Autosave\\autosave.json';
+    } else if (idbValid) {
+      chosenRec = idbRec;
+      chosenLoc = 'Browser storage';
+    }
+    if (!chosenRec) return false;
+    pendingRecovery = chosenRec;
+    lastAutosavePath = chosenLoc !== 'Browser storage' ? chosenLoc : '';
+    const sumEl = document.getElementById('recover-summary');
+    if (sumEl) {
+      const nTr = chosenRec.tracks.length;
+      const dt = new Date(chosenRec.savedAt || Date.now());
+      const when = dt.toLocaleDateString() + ' ' + formatAutosaveTime(chosenRec.savedAt);
+      const esc = (s) => String(s || '').replace(/[<>&"]/g, '');
+      sumEl.innerHTML =
+        '<div><strong>Project:</strong> ' + esc(chosenRec.projectName || 'Untitled_Project') + '</div>' +
+        '<div><strong>Contents:</strong> ' + nTr + ' track' + (nTr === 1 ? '' : 's') + ' · ' + Math.round(chosenRec.bpm || 120) + ' BPM</div>' +
+        '<div><strong>Autosaved:</strong> ' + esc(when) + '</div>' +
+        '<div style="color:var(--text-muted);font-size:10.5px;margin-top:3px;word-break:break-all;"><strong>Saved at:</strong> ' + esc(chosenLoc) + '</div>';
+    }
+    openModal('modal-recover');
+    return true;
   }
 
   /* ==================== THEME & CANVAS PALETTE ==================== */
@@ -8441,6 +8622,7 @@
     document.getElementById('btn-loop').classList.add('loop-on');
     updateTotalBars();
     clearHistory();
+    hasUnsavedChanges = false;
     updateEmptyState();
     updateClipInspector();
     renderTrackHeaders();
@@ -8478,6 +8660,7 @@
 
     [t1, t2, t3, t4].forEach(syncTrackClipsToWorklet);
     clearHistory();
+    hasUnsavedChanges = false;
     updateEmptyState(); updateClipInspector(); renderTrackHeaders(); resizeTimelineCanvas(); zoomToComfortableView();
     scheduleAutosave();
     showToast('Loaded 4-track Demo Song (120 BPM)');
@@ -8634,6 +8817,7 @@
     updateTotalBars();
     for (const tr of state.tracks) ensureTrackAudioNode(tr);
     clearHistory();
+    hasUnsavedChanges = false;
     updateEmptyState(); updateClipInspector(); renderFolderTree(); renderExplorerTable(); renderTrackHeaders(); resizeTimelineCanvas(); zoomToComfortableView();
     scheduleAutosave();
     showToast('Loaded ' + state.projectName);
@@ -11201,8 +11385,23 @@
     a.download = state.projectName + '.mixlab';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    clearAutosave();
+    updateAutosaveBadge('Saved ' + formatAutosaveTime(Date.now()), false, 'Saved to ' + state.projectName + '.mixlab');
     showToast('Saved ' + state.projectName + '.mixlab');
   }
+
+  document.getElementById('btn-recover-restore').addEventListener('click', async () => {
+    const rec = pendingRecovery;
+    pendingRecovery = null;
+    closeAllModals();
+    if (rec) await restoreAutosavedRecord(rec);
+  });
+  document.getElementById('btn-recover-discard').addEventListener('click', async () => {
+    pendingRecovery = null;
+    closeAllModals();
+    await clearAutosave();
+    showToast('Discarded previous autosave');
+  });
 
   document.getElementById('act-new-project').addEventListener('click', async () => {
     closeAllPopovers();
@@ -11658,14 +11857,26 @@
 
   // Flush autosave on tab hide / close, and warn before accidental F5 / close
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && autosaveDirty) performAutosave();
+    if (document.visibilityState === 'hidden' && autosaveDirty) {
+      const rec = buildAutosaveRecord();
+      if (rec) serverBeaconAutosave(rec);
+      performAutosave();
+    }
   });
   window.addEventListener('pagehide', () => {
-    if (autosaveDirty) performAutosave();
+    if (autosaveDirty) {
+      const rec = buildAutosaveRecord();
+      if (rec) serverBeaconAutosave(rec);
+      performAutosave();
+    }
   });
   window.addEventListener('beforeunload', (e) => {
-    if (autosaveDirty) performAutosave();
-    if (state.tracks.length > 0) {
+    if (autosaveDirty) {
+      const rec = buildAutosaveRecord();
+      if (rec) serverBeaconAutosave(rec);
+      performAutosave();
+    }
+    if (state.tracks.length > 0 && hasUnsavedChanges) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -11705,7 +11916,7 @@
       renderFolderTree();
       renderExplorerTable();
     }
-    await restoreAutosavedProject();
+    await offerAutosaveRecovery();
     updateLcd();
     updateClipInspector();
     requestAnimationFrame(tick);

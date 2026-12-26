@@ -295,6 +295,58 @@ def _ensure_abs_root(p: str) -> str:
     return p
 
 
+def get_autosave_path() -> Path:
+    """Return fixed user autosave file path in Documents (fallback: Downloads)."""
+    home = Path.home()
+    docs = home / "Documents"
+    base = docs if docs.is_dir() else (home / "Downloads")
+    return base / "MixLab Autosave" / "autosave.json"
+
+
+AUTOSAVE_MAX_BODY_BYTES = 32 * 1024 * 1024
+
+
+def _write_autosave_file(data: dict) -> Path:
+    target = get_autosave_path()
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        # Fallback to Downloads if Documents is protected/read-only
+        target = Path.home() / "Downloads" / "MixLab Autosave" / "autosave.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target.with_suffix(".tmp")
+    tmp_path.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(tmp_path, target)
+    return target
+
+
+def _clear_autosave_files() -> list[str]:
+    removed = []
+    for base in (Path.home() / "Documents", Path.home() / "Downloads"):
+        p = base / "MixLab Autosave" / "autosave.json"
+        try:
+            if p.is_file():
+                p.unlink()
+                removed.append(str(p))
+        except OSError:
+            pass
+    return removed
+
+
+def _find_existing_autosave_path() -> Path:
+    candidates = [
+        Path.home() / "Documents" / "MixLab Autosave" / "autosave.json",
+        Path.home() / "Downloads" / "MixLab Autosave" / "autosave.json",
+    ]
+    for c in candidates:
+        try:
+            if c.is_file():
+                return c
+        except OSError:
+            continue
+    return get_autosave_path()
+
+
 def safe_resolve(root_path: str, rel_path: str) -> Path | None:
     """Resolve rel_path strictly inside root_path, blocking traversal & escape symlinks.
 
@@ -572,6 +624,18 @@ class MixLabHandler(SimpleHTTPRequestHandler):
                 "indexedCount": len(items),
             })
 
+        if path == "/api/autosave":
+            target = _find_existing_autosave_path()
+            if not target.is_file():
+                return self._send_json({"available": True, "exists": False, "path": str(target), "data": None})
+            try:
+                data = json.loads(target.read_text(encoding="utf-8"))
+                if not isinstance(data, dict) or not isinstance(data.get("tracks"), list):
+                    return self._send_json({"available": True, "exists": False, "path": str(target), "data": None})
+                return self._send_json({"available": True, "exists": True, "path": str(target), "data": data})
+            except Exception as exc:
+                return self._send_err_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"Failed to read autosave: {exc}")
+
         if path == "/api/audio":
             root_id = (qs.get("root") or [""])[0]
             rel_path = unquote((qs.get("path") or [""])[0])
@@ -589,6 +653,30 @@ class MixLabHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+
+        # Autosave runs even when library paths are locked (writes to current user's Documents/Downloads)
+        if parsed.path == "/api/autosave":
+            length = int(self.headers.get("Content-Length") or "0")
+            if length > AUTOSAVE_MAX_BODY_BYTES:
+                return self._send_err_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Autosave payload too large")
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except Exception:
+                return self._send_err_json(HTTPStatus.BAD_REQUEST, "Invalid JSON")
+            if not isinstance(body, dict):
+                return self._send_err_json(HTTPStatus.BAD_REQUEST, "Expected JSON object")
+            if body.get("action") == "clear":
+                removed = _clear_autosave_files()
+                return self._send_json({"ok": True, "cleared": True, "removed": removed, "path": str(get_autosave_path())})
+            if not isinstance(body.get("tracks"), list):
+                return self._send_err_json(HTTPStatus.BAD_REQUEST, "Missing tracks array")
+            try:
+                saved_to = _write_autosave_file(body)
+                return self._send_json({"ok": True, "path": str(saved_to)})
+            except OSError as exc:
+                return self._send_err_json(HTTPStatus.INTERNAL_SERVER_ERROR, f"Could not write autosave: {exc}")
+
         if parsed.path != "/api/roots":
             return self._send_err_json(HTTPStatus.NOT_FOUND, "Not found")
         if LOCKED:
@@ -632,6 +720,13 @@ class MixLabHandler(SimpleHTTPRequestHandler):
 
         start_search_index_build(new_root)
         return self._send_json({"ok": True, "added": new_root, "roots": snapshot})
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/autosave":
+            removed = _clear_autosave_files()
+            return self._send_json({"ok": True, "cleared": True, "removed": removed, "path": str(get_autosave_path())})
+        return self._send_err_json(HTTPStatus.NOT_FOUND, "Not found")
 
     def _stream_audio_file(self, target: Path):
         try:
