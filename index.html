@@ -5899,6 +5899,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       const panFillLeft = Math.min(50, panPct);
       const panFillWidth = Math.abs(panPct - 50);
       const el = document.createElement('div');
+      el.dataset.trackId = tr.id;
       el.className = 'track-hdr'
         + (tr.id === selTrackId ? ' selected-track' : '')
         + (tr.armed ? ' track-armed' : '')
@@ -7693,6 +7694,102 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     fadeMenuEl.style.top = Math.max(8, Math.min(window.innerHeight - mh - 8, clientY)) + 'px';
   }
 
+  function openTrackHeaderMenu(clientX, clientY, track) {
+    fadeMenuEl.innerHTML = '';
+    const addHead = (txt) => {
+      const h = document.createElement('div');
+      h.className = 'ctx-head';
+      h.textContent = txt;
+      fadeMenuEl.appendChild(h);
+    };
+    const addDiv = () => {
+      const d = document.createElement('div');
+      d.className = 'pop-div';
+      fadeMenuEl.appendChild(d);
+    };
+    const addItem = (label, kbd, opts) => {
+      const btn = document.createElement('button');
+      btn.className = 'fade-curve-item' + (opts && opts.active ? ' active' : '');
+      if (opts && opts.disabled) btn.disabled = true;
+      const escLbl = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      btn.innerHTML = '<span>' + escLbl + '</span>' + (kbd ? ('<span class="ctx-kbd">' + kbd + '</span>') : '');
+      btn.addEventListener('click', () => {
+        closeFadeMenu();
+        opts.onClick();
+      });
+      fadeMenuEl.appendChild(btn);
+      return btn;
+    };
+
+    addHead(track ? ('Track: ' + track.name) : 'Track List');
+    addItem('Insert Audio Track', '', { onClick: () => addEmptyAudioTrack(false) });
+    addItem('Insert & Arm Audio Track', 'Mic', { onClick: () => addEmptyAudioTrack(true) });
+
+    if (track) {
+      addDiv();
+      addItem(track.armed ? 'Disarm Track' : 'Arm for Recording', '●', {
+        active: !!track.armed,
+        onClick: () => setTrackArmed(track.id, !track.armed)
+      });
+      addItem('Rename Track…', '', {
+        onClick: () => {
+          const next = window.prompt('Rename track:', track.name);
+          if (next && next.trim()) {
+            const before = cloneArrangement();
+            track.name = next.trim();
+            commitHistory('Rename Track', before);
+            renderTrackHeaders();
+            drawTimeline();
+            scheduleAutosave();
+          }
+        }
+      });
+      addItem(track.mute ? 'Unmute Track' : 'Mute Track', 'M', {
+        active: !!track.mute,
+        onClick: () => {
+          track.mute = !track.mute;
+          updateAllTrackGains();
+          renderTrackHeaders();
+          drawTimeline();
+          if (!track.mute && state.isPlaying && !state.useWorklet) triggerFallbackRefresh();
+        }
+      });
+      addItem(track.solo ? 'Unsolo Track' : 'Solo Track', 'S', {
+        active: !!track.solo,
+        onClick: () => {
+          track.solo = !track.solo;
+          updateAllTrackGains();
+          renderTrackHeaders();
+          drawTimeline();
+          if (state.isPlaying && !state.useWorklet) triggerFallbackRefresh();
+        }
+      });
+      addItem('Track FX…', 'FX', {
+        active: hasAnyFxActive(track.fx),
+        onClick: () => openFxModal(track)
+      });
+      addDiv();
+      addItem('Delete Track', '', { onClick: () => deleteTrack(track.id) });
+    }
+
+    addDiv();
+    addItem('Audio Input Settings…', '', {
+      onClick: async () => {
+        document.getElementById('rec-monitor-toggle').checked = !!state.recMonitor;
+        document.getElementById('rec-raw-toggle').checked = !!state.recRawMode;
+        openModal('modal-audio-input');
+        await ensureMicInputStream(false);
+        await refreshAudioInputDevices();
+      }
+    });
+
+    fadeMenuEl.classList.add('open');
+    const mw = fadeMenuEl.offsetWidth || 210;
+    const mh = fadeMenuEl.offsetHeight || 160;
+    fadeMenuEl.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, clientX)) + 'px';
+    fadeMenuEl.style.top = Math.max(8, Math.min(window.innerHeight - mh - 8, clientY)) + 'px';
+  }
+
   function openFadeCurveMenu(clientX, clientY, track, clip, side, clickBeat) {
     const isFadeIn = side === 'in';
     const isLocked = !!clip.locked;
@@ -7872,6 +7969,9 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       if (hit.kind === 'empty' && hit.track) {
         e.preventDefault();
         openEmptyLaneMenu(e.clientX, e.clientY, hit.track, snapBeat(Math.max(0, x / state.pxPerBeat)));
+      } else if (y > RULER_H) {
+        e.preventDefault();
+        openTrackHeaderMenu(e.clientX, e.clientY, null);
       } else {
         closeFadeMenu();
       }
@@ -7901,6 +8001,12 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
 
   // Bidirectional vertical scroll sync + virtualized timeline redraw
   const trackHeadersList = document.getElementById('track-headers-list');
+  trackHeadersList.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const hdrEl = e.target.closest('.track-hdr');
+    const tr = hdrEl ? (state.tracks.find(t => t.id === hdrEl.dataset.trackId) || null) : null;
+    openTrackHeaderMenu(e.clientX, e.clientY, tr);
+  });
   let syncingScroll = false;
   timelineScroll.addEventListener('scroll', () => {
     if (!syncingScroll) {
