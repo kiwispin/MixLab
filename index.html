@@ -3624,8 +3624,12 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
   function getCanvasPalette() {
     const dark = state.theme === 'dark';
     return {
-      bg: dark ? '#232528' : '#f7f8fa',
-      barAlt: dark ? '#272a2e' : '#eef0f3',
+      bg: dark ? '#26292e' : '#ffffff',
+      barAlt: dark ? '#2b2f35' : '#f3f5f8',
+      emptyBg: dark ? '#15171a' : '#b4b9c2',
+      emptyGridBar: dark ? '#202328' : '#a3a9b3',
+      emptyGridBeat: dark ? '#1b1e22' : '#acb1bb',
+      emptySep: dark ? '#0f1114' : '#8c93a0',
       trackSelBg: dark ? 'rgba(76, 134, 212, 0.08)' : 'rgba(53, 112, 190, 0.06)',
       gridBar: dark ? '#383c42' : '#cfd3dc',
       gridBarMajor: dark ? '#474c54' : '#b5bac6',
@@ -6134,23 +6138,34 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     const visStartBeat = Math.max(0, Math.floor(scrollX / state.pxPerBeat) - padBeats);
     const visEndBeat = Math.ceil((scrollX + viewW) / state.pxPerBeat) + padBeats;
 
-    ctx.fillStyle = pal.bg;
+    const activeBottom = Math.max(RULER_H, layout.usedH);
+
+    // Fill active workspace slightly brighter and non-active empty area darker (ACID style)
+    ctx.fillStyle = pal.emptyBg;
     ctx.fillRect(0, 0, viewW, viewH);
 
     ctx.save();
     ctx.translate(-scrollX, -scrollY);
 
+    if (activeBottom > RULER_H) {
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(scrollX, RULER_H, viewW, Math.min(totalH, activeBottom) - RULER_H);
+    }
+
     const selInfo = getSelectedClip();
     const selTrackId = state.selectedTrackId || (selInfo ? selInfo.track.id : null);
 
-    // Alternating bar tonal shading (scales gracefully when zoomed far out)
-    const shadeBars = state.pxPerBeat >= 8 ? 1 : (state.pxPerBeat >= 3 ? 4 : (state.pxPerBeat >= 1.2 ? 8 : 16));
-    const shadeBeats = shadeBars * 4;
-    const firstShadeBeat = Math.floor(visStartBeat / shadeBeats) * shadeBeats;
-    for (let b = firstShadeBeat; b < visEndBeat; b += shadeBeats) {
-      if (Math.round(b / shadeBeats) % 2 === 1) {
-        ctx.fillStyle = pal.barAlt;
-        ctx.fillRect(b * state.pxPerBeat, RULER_H, state.pxPerBeat * shadeBeats, totalH - RULER_H);
+    // Alternating bar tonal shading (strictly inside active track lanes)
+    if (activeBottom > RULER_H) {
+      const shadeBars = state.pxPerBeat >= 8 ? 1 : (state.pxPerBeat >= 3 ? 4 : (state.pxPerBeat >= 1.2 ? 8 : 16));
+      const shadeBeats = shadeBars * 4;
+      const firstShadeBeat = Math.floor(visStartBeat / shadeBeats) * shadeBeats;
+      const activeH = Math.min(totalH, activeBottom) - RULER_H;
+      for (let b = firstShadeBeat; b < visEndBeat; b += shadeBeats) {
+        if (Math.round(b / shadeBeats) % 2 === 1) {
+          ctx.fillStyle = pal.barAlt;
+          ctx.fillRect(b * state.pxPerBeat, RULER_H, state.pxPerBeat * shadeBeats, activeH);
+        }
       }
     }
     if (selTrackId) {
@@ -6187,29 +6202,52 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       }
     }
 
-    // Vertical grid lines (extend continuously across entire visible viewport)
+    // Vertical grid lines (crisp on active track lanes, calm & recessed below)
     const startIdx = Math.max(0, Math.floor(visStartBeat / gridStep) - 1);
     const endIdx = Math.ceil(visEndBeat / gridStep) + 1;
+    const activeLineBottom = Math.min(totalH, activeBottom);
     for (let gi = startIdx; gi <= endIdx; gi++) {
       const b = gi * gridStep;
       const x = Math.round(b * state.pxPerBeat) + 0.5;
       if (x < scrollX - 2 || x > scrollX + viewW + 2) continue;
       const r16 = Math.round(b * 16);
-      if (r16 % 256 === 0) ctx.strokeStyle = pal.gridBarMajor;
-      else if (r16 % 64 === 0) ctx.strokeStyle = pal.gridBar;
-      else if (r16 % 16 === 0) ctx.strokeStyle = pal.gridBeat;
-      else ctx.strokeStyle = pal.gridSub;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, RULER_H); ctx.lineTo(x, totalH); ctx.stroke();
+      if (activeLineBottom > RULER_H) {
+        if (r16 % 256 === 0) ctx.strokeStyle = pal.gridBarMajor;
+        else if (r16 % 64 === 0) ctx.strokeStyle = pal.gridBar;
+        else if (r16 % 16 === 0) ctx.strokeStyle = pal.gridBeat;
+        else ctx.strokeStyle = pal.gridSub;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, RULER_H); ctx.lineTo(x, activeLineBottom); ctx.stroke();
+      }
+      if (activeLineBottom < totalH) {
+        if (r16 % 64 === 0) {
+          ctx.strokeStyle = pal.emptyGridBar;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x, activeLineBottom); ctx.lineTo(x, totalH); ctx.stroke();
+        } else if (r16 % 16 === 0 && state.pxPerBeat >= 28) {
+          ctx.strokeStyle = pal.emptyGridBeat;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x, activeLineBottom); ctx.lineTo(x, totalH); ctx.stroke();
+        }
+      }
     }
 
-    // Horizontal row dividers (match exact 26px group rows + dynamic track rows)
+    // Horizontal row dividers (strictly actual tracks & groups)
     ctx.strokeStyle = pal.gridLane;
     ctx.lineWidth = 1;
     for (const row of rows) {
       const y = Math.round(row.y + row.h) + 0.5;
       if (y < scrollY + RULER_H - 2 || y > scrollY + viewH + 2) continue;
       ctx.beginPath(); ctx.moveTo(scrollX, y); ctx.lineTo(scrollX + viewW, y); ctx.stroke();
+    }
+    // Crisp separator separating active track area from darker non-active workspace
+    if (rows.length > 0) {
+      const sepY = Math.round(activeBottom) + 0.5;
+      if (sepY >= scrollY + RULER_H - 2 && sepY <= scrollY + viewH + 2) {
+        ctx.strokeStyle = pal.emptySep;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(scrollX, sepY); ctx.lineTo(scrollX + viewW, sepY); ctx.stroke();
+      }
     }
 
     // Two-tier Ruler (top 11px Logic Gold Cycle lane + bottom 19px Measure ruler)
