@@ -18,7 +18,7 @@ if not exist "%APP_DIR%\mixlab_config.json" (
             echo [NOTE] mixlab_config.json is missing and this folder is read-only.
             echo        Run "Rebuild Loop Index.bat" once from your teacher account first.
         ) else (
-            echo [OK] Created mixlab_config.json ^(locked to Z:\Loops^).
+            echo [OK] Created mixlab_config.json ^(locked to Z:\^).
         )
     )
 ) else (

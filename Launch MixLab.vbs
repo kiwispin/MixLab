@@ -41,7 +41,7 @@ If Not IsServerUp(probeUrl) Then
 
     If Not up Then
         MsgBox "MixLab local server did not start in time." & vbCrLf & _
-               "Check that Z:\Loops is reachable and Python 3 works on this PC.", vbExclamation, "MixLab"
+               "Check that Z:\ (Loops) is reachable and Python 3 works on this PC.", vbExclamation, "MixLab"
         WScript.Quit 1
     End If
 End If

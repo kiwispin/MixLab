@@ -14,7 +14,7 @@ echo.
 if not exist "%APP_DIR%\mixlab_config.json" (
     if exist "%APP_DIR%\mixlab_config.example.json" (
         copy /Y "%APP_DIR%\mixlab_config.example.json" "%APP_DIR%\mixlab_config.json" >nul
-        echo [OK] Created mixlab_config.json ^(locked to Z:\Loops^).
+        echo [OK] Created mixlab_config.json ^(locked to Z:\^).
     )
 )
 
