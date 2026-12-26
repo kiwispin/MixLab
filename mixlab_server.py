@@ -281,19 +281,40 @@ def get_root_by_id(root_id: str) -> dict | None:
 
 
 def safe_resolve(root_path: str, rel_path: str) -> Path | None:
-    """Resolve rel_path strictly inside root_path, blocking traversal & escape symlinks."""
+    """Resolve rel_path strictly inside root_path, blocking traversal & escape symlinks.
+
+    Handles Windows mapped network drives (e.g. Z:\\ -> \\\\server\\share) where
+    os.path.realpath() can return mismatched drive vs UNC prefixes between root
+    and child paths, which would otherwise trigger ValueError in commonpath().
+    """
     rel = (rel_path or "").replace("\\", "/").lstrip("/")
     if "\x00" in rel:
         return None
     parts = [p for p in rel.split("/") if p]
-    if any(p == ".." for p in parts):
+    if any(p in (".", "..") or ":" in p for p in parts):
         return None
     try:
-        real_root = os.path.realpath(root_path)
-        candidate = os.path.realpath(os.path.join(real_root, *parts)) if parts else real_root
-        if os.path.commonpath([real_root, candidate]) != real_root:
+        abs_root = os.path.normpath(os.path.abspath(root_path))
+        abs_cand = os.path.normpath(os.path.join(abs_root, *parts)) if parts else abs_root
+        if os.path.normcase(os.path.commonpath([abs_root, abs_cand])) != os.path.normcase(abs_root):
             return None
-        return Path(candidate)
+
+        real_root = os.path.normpath(os.path.realpath(abs_root))
+        real_cand = os.path.normpath(os.path.realpath(abs_cand))
+        drv_root = os.path.splitdrive(real_root)[0].lower()
+        drv_cand = os.path.splitdrive(real_cand)[0].lower()
+        if drv_root == drv_cand:
+            if os.path.normcase(os.path.commonpath([real_root, real_cand])) != os.path.normcase(real_root):
+                return None
+            return Path(real_cand)
+
+        # Mapped drive / UNC prefix mismatch in realpath(): reject symlinks along path
+        cur = abs_root
+        for part in parts:
+            cur = os.path.join(cur, part)
+            if os.path.islink(cur):
+                return None
+        return Path(abs_cand)
     except (ValueError, OSError):
         return None
 
