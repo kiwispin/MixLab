@@ -6211,11 +6211,6 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       if (y < scrollY + RULER_H - 2 || y > scrollY + viewH + 2) continue;
       ctx.beginPath(); ctx.moveTo(scrollX, y); ctx.lineTo(scrollX + viewW, y); ctx.stroke();
     }
-    for (let ey = layout.usedH + th; ey <= totalH + 1; ey += th) {
-      const y = Math.round(ey) + 0.5;
-      if (y < scrollY + RULER_H - 2 || y > scrollY + viewH + 2) continue;
-      ctx.beginPath(); ctx.moveTo(scrollX, y); ctx.lineTo(scrollX + viewW, y); ctx.stroke();
-    }
 
     // Two-tier Ruler (top 11px Logic Gold Cycle lane + bottom 19px Measure ruler)
     ctx.fillStyle = pal.rulerTopBg;
