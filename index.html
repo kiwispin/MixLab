@@ -313,6 +313,13 @@
   .engine-pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
   .engine-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--play-green); }
   .engine-pill.fallback .engine-dot { background: var(--cycle-gold); }
+  .autosave-pill {
+    font-family: var(--font-mono); font-size: 9px; font-weight: 500;
+    color: var(--text-muted); white-space: nowrap; flex-shrink: 0;
+    padding: 0 2px;
+  }
+  .autosave-pill:empty { display: none; }
+  .autosave-pill.saving { color: var(--cycle-gold); }
 
   /* Popover Menus */
   .pop-wrap { position: relative; }
@@ -1651,7 +1658,8 @@
 
     <!-- Right Project Name, Status & Toggles -->
     <div class="top-group">
-      <span class="brand-sub hide-compact" id="project-name-badge" title="Click to rename project">MixLab_Demo_Song</span>
+      <span class="brand-sub hide-compact" id="project-name-badge" title="Click to rename project">Untitled_Project</span>
+      <span class="autosave-pill hide-compact" id="autosave-badge" title="Automatic local session backup"></span>
       <span class="engine-pill hide-compact" id="engine-pill" title="Audio Engine Status">
         <span class="engine-dot"></span><span id="engine-label">RT WORKLET</span>
       </span>
@@ -2835,6 +2843,7 @@
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     redoStack.length = 0;
     updateHistoryButtons();
+    scheduleAutosave();
   }
 
   function applyArrangementSnapshot(snap) {
@@ -2890,6 +2899,7 @@
     redoStack.push(entry);
     applyArrangementSnapshot(entry.before);
     updateHistoryButtons();
+    scheduleAutosave();
     showToast('Undo: ' + entry.label);
   }
 
@@ -2899,6 +2909,7 @@
     undoStack.push(entry);
     applyArrangementSnapshot(entry.after);
     updateHistoryButtons();
+    scheduleAutosave();
     showToast('Redo: ' + entry.label);
   }
 
@@ -2959,6 +2970,328 @@
       });
       db.close();
     } catch (e) { console.warn('idbDeleteFolder failed', e); }
+  }
+
+  /* ==================== INDEXEDDB AUTOSAVE & RECOVERY ==================== */
+  const AUTOSAVE_DB_NAME = 'mixlab_autosave_db';
+  const AUTOSAVE_STORE = 'autosave';
+  const AUTOSAVE_KEY = 'latest';
+  const AUTOSAVE_MAX_AUDIO_BYTES = 120 * 1024 * 1024;
+  let autosaveTimer = null;
+  let autosaveDirty = false;
+  let autosaveInFlight = false;
+  let autosavePendingAgain = false;
+  let isRestoringAutosave = false;
+  let lastAutosaveFingerprint = '';
+
+  function openAutosaveDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+      const req = indexedDB.open(AUTOSAVE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(AUTOSAVE_STORE)) {
+          db.createObjectStore(AUTOSAVE_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbPutAutosave(record) {
+    try {
+      const db = await openAutosaveDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(AUTOSAVE_STORE, 'readwrite');
+        tx.objectStore(AUTOSAVE_STORE).put(record);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return true;
+    } catch (e) {
+      console.warn('idbPutAutosave failed', e);
+      return false;
+    }
+  }
+
+  async function idbGetAutosave() {
+    try {
+      const db = await openAutosaveDb();
+      const row = await new Promise((resolve, reject) => {
+        const tx = db.transaction(AUTOSAVE_STORE, 'readonly');
+        const req = tx.objectStore(AUTOSAVE_STORE).get(AUTOSAVE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return row;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function idbClearAutosave() {
+    try {
+      const db = await openAutosaveDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(AUTOSAVE_STORE, 'readwrite');
+        tx.objectStore(AUTOSAVE_STORE).delete(AUTOSAVE_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    } catch (e) {
+      console.warn('idbClearAutosave failed', e);
+    }
+  }
+
+  function formatAutosaveTime(ts) {
+    const d = new Date(ts || Date.now());
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return hh + ':' + mm;
+  }
+
+  function updateAutosaveBadge(text, isSaving) {
+    const el = document.getElementById('autosave-badge');
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('saving', !!isSaving);
+  }
+
+  function computeAutosaveFingerprint() {
+    if (state.tracks.length === 0) return '';
+    try {
+      return JSON.stringify({
+        n: state.projectName, b: state.bpm, k: state.projectKey,
+        le: state.loopEnabled, ls: state.loopStartBeat, lx: state.loopEndBeat,
+        ax: state.autoCrossfade,
+        mg: [state.masterGain, state.masterGainL, state.masterGainR],
+        mfx: state.masterFx,
+        g: state.groups,
+        t: state.tracks.map(tr => [
+          tr.id, tr.fileId, tr.name, tr.color, tr.volume, tr.pan,
+          tr.mute, tr.solo, tr.groupId, tr.fx, tr.envelopes, tr.clips
+        ])
+      });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function buildAutosaveRecord() {
+    if (state.tracks.length === 0) return null;
+    const usedIds = new Set(state.tracks.map(t => t.fileId));
+    const filesMeta = [];
+    let embeddedBytes = 0;
+    for (const fid of usedIds) {
+      const f = state.files.get(fid);
+      if (!f) continue;
+      if (f.source === 'server') {
+        filesMeta.push({
+          id: f.id, source: 'server', rootId: f.rootId, relPath: f.relPath,
+          name: f.name, folderPath: f.folderPath, size: f.size || 0, acid: f.acid
+        });
+      } else if (f.source === 'static') {
+        filesMeta.push({
+          id: f.id, source: 'static', staticFolderId: f.staticFolderId,
+          staticFolderName: f.staticFolderName, relPath: f.relPath,
+          staticUrl: f.staticUrl, name: f.name, size: f.size || 0, acid: f.acid
+        });
+      } else if (f.folderPath === 'Demo Loops') {
+        filesMeta.push({
+          id: f.id, source: 'demo', name: f.name, folderPath: 'Demo Loops', acid: f.acid
+        });
+      } else {
+        let ab = f.arrayBuffer ? f.arrayBuffer : null;
+        if (!ab && f.audioBuffer) {
+          try {
+            const L = f.audioBuffer.getChannelData(0);
+            const R = f.audioBuffer.numberOfChannels > 1 ? f.audioBuffer.getChannelData(1) : L;
+            ab = buildAcidizedWavBuffer(L, R, f.audioBuffer.sampleRate, f.acid || { type: 'loop', bpm: 120, beats: 4, rootNote: -1 });
+          } catch (e) { ab = null; }
+        }
+        if (ab && embeddedBytes + ab.byteLength <= AUTOSAVE_MAX_AUDIO_BYTES) {
+          embeddedBytes += ab.byteLength;
+          filesMeta.push({
+            id: f.id, source: 'embedded', name: f.name,
+            folderPath: (!f.folderPath || f.folderPath.startsWith('srv:')) ? 'Project Audio' : f.folderPath,
+            acid: f.acid, audioBytes: ab
+          });
+        }
+      }
+    }
+    return {
+      id: AUTOSAVE_KEY,
+      version: 1,
+      savedAt: Date.now(),
+      projectName: state.projectName,
+      bpm: state.bpm,
+      projectKey: state.projectKey,
+      loopEnabled: state.loopEnabled,
+      loopStartBeat: state.loopStartBeat,
+      loopEndBeat: state.loopEndBeat,
+      autoCrossfade: state.autoCrossfade,
+      masterGain: state.masterGain,
+      masterGainL: state.masterGainL,
+      masterGainR: state.masterGainR,
+      masterFx: normalizeTrackFx(state.masterFx),
+      groups: state.groups.map(g => ({ ...g })),
+      tracks: state.tracks.map(tr => ({
+        ...tr,
+        groupId: tr.groupId || null,
+        fx: normalizeTrackFx(tr.fx),
+        envelopes: cloneEnvelopes(tr.envelopes),
+        clips: (tr.clips || []).map(c => ({ ...c }))
+      })),
+      files: filesMeta
+    };
+  }
+
+  async function performAutosave() {
+    if (isRestoringAutosave) return;
+    if (autosaveInFlight) { autosavePendingAgain = true; return; }
+    autosaveInFlight = true;
+    autosaveDirty = false;
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    try {
+      const rec = buildAutosaveRecord();
+      if (!rec) {
+        await idbClearAutosave();
+        lastAutosaveFingerprint = '';
+        updateAutosaveBadge('', false);
+        return;
+      }
+      updateAutosaveBadge('Saving…', true);
+      const ok = await idbPutAutosave(rec);
+      if (ok) {
+        lastAutosaveFingerprint = computeAutosaveFingerprint();
+        updateAutosaveBadge('Autosaved ' + formatAutosaveTime(rec.savedAt), false);
+      } else {
+        updateAutosaveBadge('', false);
+      }
+    } finally {
+      autosaveInFlight = false;
+      if (autosavePendingAgain) {
+        autosavePendingAgain = false;
+        performAutosave();
+      }
+    }
+  }
+
+  function scheduleAutosave(immediate) {
+    if (isRestoringAutosave) return;
+    autosaveDirty = true;
+    if (immediate) {
+      performAutosave();
+      return;
+    }
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => { performAutosave(); }, 1000);
+  }
+
+  async function clearAutosave() {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    autosaveDirty = false;
+    lastAutosaveFingerprint = '';
+    updateAutosaveBadge('', false);
+    await idbClearAutosave();
+  }
+
+  async function restoreAutosavedProject() {
+    const rec = await idbGetAutosave();
+    if (!rec || !Array.isArray(rec.tracks) || rec.tracks.length === 0) return false;
+    isRestoringAutosave = true;
+    try {
+      const loadedIds = new Set();
+      for (const fm of (rec.files || [])) {
+        try {
+          if (fm.source === 'demo') {
+            if (state.files.has(fm.id)) loadedIds.add(fm.id);
+          } else if (fm.source === 'server') {
+            if (!state.serverAvailable) continue;
+            const entry = makeLazyServerFile(fm.rootId, {
+              name: fm.name, relPath: fm.relPath, folder: '', size: fm.size || 0, acid: fm.acid
+            });
+            const ok = await ensureFileLoaded(entry);
+            if (ok) loadedIds.add(ok.id);
+          } else if (fm.source === 'static') {
+            const entry = makeLazyStaticFile(fm.staticFolderId, fm.staticFolderName || fm.staticFolderId, {
+              name: fm.name, relPath: fm.relPath, size: fm.size || 0, acid: fm.acid
+            });
+            const ok = await ensureFileLoaded(entry);
+            if (ok) loadedIds.add(ok.id);
+          } else if (fm.source === 'embedded' && fm.audioBytes) {
+            const entry = await registerAudioFile(fm.name, fm.folderPath || 'Project Audio', fm.audioBytes, null, fm.id);
+            if (entry) {
+              if (fm.acid) entry.acid = fm.acid;
+              loadedIds.add(entry.id);
+            }
+          }
+        } catch (err) {
+          console.warn('Autosave file restore failed for', fm && fm.name, err);
+        }
+      }
+
+      const validTracks = rec.tracks.filter(tr => loadedIds.has(tr.fileId));
+      if (validTracks.length === 0) return false;
+
+      for (const tr of state.tracks) destroyTrackAudioNode(tr.id);
+      state.tracks = [];
+      state.projectName = rec.projectName || 'Untitled_Project';
+      document.getElementById('project-name-badge').textContent = state.projectName;
+      setBpm(rec.bpm || 120);
+      setProjectKey(rec.projectKey ?? 9);
+      state.loopEnabled = rec.loopEnabled !== undefined ? !!rec.loopEnabled : true;
+      document.getElementById('btn-loop').classList.toggle('loop-on', state.loopEnabled);
+      state.loopStartBeat = rec.loopStartBeat || 0;
+      state.loopEndBeat = rec.loopEndBeat || 32;
+      state.autoCrossfade = rec.autoCrossfade !== undefined ? !!rec.autoCrossfade : true;
+      const xfadeBtn = document.getElementById('btn-auto-xfade');
+      if (xfadeBtn) xfadeBtn.classList.toggle('active', state.autoCrossfade);
+      state.masterGain = rec.masterGain ?? 1.0;
+      state.masterGainL = rec.masterGainL ?? state.masterGain;
+      state.masterGainR = rec.masterGainR ?? state.masterGain;
+      state.masterFx = normalizeTrackFx(rec.masterFx);
+      if (hasCoreFxActive(state.masterFx) || masterCoreFxChain) {
+        ensureMasterCoreFxGraph();
+        applyCoreFxParams(masterCoreFxChain, state.masterFx, state.bpm);
+      }
+      updateMasterFxButton();
+      updateMasterFaderVisual();
+      state.groups = Array.isArray(rec.groups) ? rec.groups.map(g => ({ ...g })) : [];
+      state.tracks = validTracks.map(tr => ({
+        ...tr,
+        groupId: tr.groupId || null,
+        fx: normalizeTrackFx(tr.fx),
+        envelopes: cloneEnvelopes(tr.envelopes),
+        clips: (tr.clips || []).map(c => makeClip(c.startBeat, c.lengthBeats, c.pitchOffset, c.offsetBeats, c.id, c))
+      }));
+      state.selectedClipId = null;
+      state.selectedTrackId = state.tracks[0] ? state.tracks[0].id : null;
+      state.useWorklet = workletLoaded && state.tracks.length <= 24;
+      updateEngineBadge();
+      updateTotalBars();
+      for (const tr of state.tracks) ensureTrackAudioNode(tr);
+      clearHistory();
+      updateEmptyState();
+      updateClipInspector();
+      renderTrackHeaders();
+      resizeTimelineCanvas();
+      zoomToComfortableView();
+      lastAutosaveFingerprint = computeAutosaveFingerprint();
+      updateAutosaveBadge('Restored ' + formatAutosaveTime(rec.savedAt), false);
+      const skipped = rec.tracks.length - validTracks.length;
+      const extra = skipped > 0 ? (' · ' + skipped + ' unavailable') : '';
+      showToast('Restored autosaved session (' + validTracks.length + ' track' + (validTracks.length === 1 ? '' : 's') + extra + ')');
+      return true;
+    } finally {
+      isRestoringAutosave = false;
+    }
   }
 
   /* ==================== THEME & CANVAS PALETTE ==================== */
@@ -4344,6 +4677,7 @@
     }
     if (masterCoreFxChain) applyCoreFxParams(masterCoreFxChain, state.masterFx, state.bpm);
     updateLcd();
+    if (state.tracks.length > 0) scheduleAutosave();
   }
 
   function setProjectKey(k) {
@@ -4354,6 +4688,7 @@
     }
     triggerFallbackRefresh();
     buildKeySnapMenus();
+    if (state.tracks.length > 0) scheduleAutosave();
   }
 
   /* ==================== FILE & LOOP REGISTRATION ==================== */
@@ -8144,6 +8479,7 @@
     [t1, t2, t3, t4].forEach(syncTrackClipsToWorklet);
     clearHistory();
     updateEmptyState(); updateClipInspector(); renderTrackHeaders(); resizeTimelineCanvas(); zoomToComfortableView();
+    scheduleAutosave();
     showToast('Loaded 4-track Demo Song (120 BPM)');
   }
 
@@ -8299,6 +8635,7 @@
     for (const tr of state.tracks) ensureTrackAudioNode(tr);
     clearHistory();
     updateEmptyState(); updateClipInspector(); renderFolderTree(); renderExplorerTable(); renderTrackHeaders(); resizeTimelineCanvas(); zoomToComfortableView();
+    scheduleAutosave();
     showToast('Loaded ' + state.projectName);
   }
 
@@ -8853,6 +9190,7 @@
       if (skippedMissing || decodeFailed) notes.push((skippedMissing + decodeFailed) + ' unavailable');
       const grpMsg = state.groups.length > 0 ? (' in ' + state.groups.length + ' groups') : '';
       showToast('Imported ' + state.tracks.length + ' tracks' + grpMsg + ' (' + decodedOk + ' files)' + (notes.length ? ' · ' + notes.join(', ') : ''));
+      scheduleAutosave();
     } catch (err) {
       console.error('ACID import failed:', err);
       statusEl.textContent = 'Error: ' + (err && err.message ? err.message : 'Import failed');
@@ -10303,6 +10641,7 @@
     if (next && next.trim()) {
       state.projectName = next.trim().replace(/[\\/:*?"<>|]/g, '_');
       document.getElementById('project-name-badge').textContent = state.projectName;
+      if (state.tracks.length > 0) scheduleAutosave();
       showToast('Renamed to ' + state.projectName);
     }
   });
@@ -10865,9 +11204,13 @@
     showToast('Saved ' + state.projectName + '.mixlab');
   }
 
-  document.getElementById('act-new-project').addEventListener('click', () => {
+  document.getElementById('act-new-project').addEventListener('click', async () => {
     closeAllPopovers();
+    if (state.tracks.length > 0 && !window.confirm('Start a new blank project? Your current arrangement will be cleared.')) {
+      return;
+    }
     initBlankProject();
+    await clearAutosave();
   });
   document.getElementById('act-load-demo').addEventListener('click', () => { closeAllPopovers(); loadDemoSong(); });
   document.getElementById('btn-empty-demo').addEventListener('click', loadDemoSong);
@@ -11312,6 +11655,26 @@
   window.addEventListener('pointerdown', () => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }, { passive: true });
   window.addEventListener('resize', resizeTimelineCanvas);
 
+  // Flush autosave on tab hide / close, and warn before accidental F5 / close
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && autosaveDirty) performAutosave();
+  });
+  window.addEventListener('pagehide', () => {
+    if (autosaveDirty) performAutosave();
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (autosaveDirty) performAutosave();
+    if (state.tracks.length > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  setInterval(() => {
+    if (isRestoringAutosave || state.tracks.length === 0) return;
+    const fp = computeAutosaveFingerprint();
+    if (fp && fp !== lastAutosaveFingerprint) scheduleAutosave(true);
+  }, 10000);
+
   // Startup
   window.onload = async () => {
     applyTheme(state.theme);
@@ -11341,6 +11704,7 @@
       renderFolderTree();
       renderExplorerTable();
     }
+    await restoreAutosavedProject();
     updateLcd();
     updateClipInspector();
     requestAnimationFrame(tick);
