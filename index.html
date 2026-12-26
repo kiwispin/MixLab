@@ -11634,6 +11634,7 @@
     else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract' || e.code === 'Minus') { e.preventDefault(); shiftSelectedClipPitch(-1, false); }
     else if (e.key === '0' || e.code === 'Numpad0') shiftSelectedClipPitch(0, true);
     else if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'SELECT' || tgt.tagName === 'BUTTON')) return;
       deleteSelectedClip();
     }
   });
