@@ -324,6 +324,9 @@ def safe_resolve(root_path: str, rel_path: str) -> Path | None:
             if os.path.normcase(common_real) != os.path.normcase(real_root):
                 return None
             return Path(real_cand)
+        if drv_root.startswith("\\\\") and drv_cand.startswith("\\\\"):
+            # Both resolved to UNC paths on different servers/shares -> escape
+            return None
 
         # Mapped drive / UNC prefix mismatch in realpath(): reject symlinks along path
         cur = abs_root
