@@ -280,12 +280,27 @@ def get_root_by_id(root_id: str) -> dict | None:
     return None
 
 
+def _ensure_abs_root(p: str) -> str:
+    """Normalize a path and ensure bare drive/UNC roots end with a separator.
+
+    On Windows, os.path.normpath('\\\\\\\\server\\\\share\\\\') strips the trailing
+    backslash, leaving splitdrive(p) == ('\\\\\\\\server\\\\share', ''), which
+    causes ntpath.commonpath() to raise ValueError('Can't mix absolute and
+    relative paths') when compared with a child path.
+    """
+    p = os.path.normpath(p)
+    drv, tail = os.path.splitdrive(p)
+    if drv and not tail:
+        return drv + os.sep
+    return p
+
+
 def safe_resolve(root_path: str, rel_path: str) -> Path | None:
     """Resolve rel_path strictly inside root_path, blocking traversal & escape symlinks.
 
     Handles Windows mapped network drives (e.g. Z:\\ -> \\\\server\\share) where
-    os.path.realpath() can return mismatched drive vs UNC prefixes between root
-    and child paths, which would otherwise trigger ValueError in commonpath().
+    os.path.realpath() can return bare UNC share roots without trailing slashes
+    or mismatched drive vs UNC prefixes between root and child paths.
     """
     rel = (rel_path or "").replace("\\", "/").lstrip("/")
     if "\x00" in rel:
@@ -294,17 +309,19 @@ def safe_resolve(root_path: str, rel_path: str) -> Path | None:
     if any(p in (".", "..") or ":" in p for p in parts):
         return None
     try:
-        abs_root = os.path.normpath(os.path.abspath(root_path))
-        abs_cand = os.path.normpath(os.path.join(abs_root, *parts)) if parts else abs_root
-        if os.path.normcase(os.path.commonpath([abs_root, abs_cand])) != os.path.normcase(abs_root):
+        abs_root = _ensure_abs_root(os.path.abspath(root_path))
+        abs_cand = _ensure_abs_root(os.path.join(abs_root, *parts)) if parts else abs_root
+        common_abs = _ensure_abs_root(os.path.commonpath([abs_root, abs_cand]))
+        if os.path.normcase(common_abs) != os.path.normcase(abs_root):
             return None
 
-        real_root = os.path.normpath(os.path.realpath(abs_root))
-        real_cand = os.path.normpath(os.path.realpath(abs_cand))
+        real_root = _ensure_abs_root(os.path.realpath(abs_root))
+        real_cand = _ensure_abs_root(os.path.realpath(abs_cand))
         drv_root = os.path.splitdrive(real_root)[0].lower()
         drv_cand = os.path.splitdrive(real_cand)[0].lower()
         if drv_root == drv_cand:
-            if os.path.normcase(os.path.commonpath([real_root, real_cand])) != os.path.normcase(real_root):
+            common_real = _ensure_abs_root(os.path.commonpath([real_root, real_cand]))
+            if os.path.normcase(common_real) != os.path.normcase(real_root):
                 return None
             return Path(real_cand)
 
