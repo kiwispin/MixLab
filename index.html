@@ -1124,7 +1124,37 @@
   #v-splitter:hover { background: var(--accent-soft); }
 
   #file-table-wrap {
-    flex: 1; overflow-y: auto; background: var(--bg-timeline);
+    flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    overflow: hidden; background: var(--bg-timeline);
+  }
+  #exp-pathbar {
+    height: 25px; flex-shrink: 0; padding: 0 8px;
+    display: flex; align-items: center; gap: 4px;
+    background: var(--bg-panel-alt); border-bottom: 1px solid var(--border);
+    font-size: 11px; color: var(--text-secondary);
+    overflow-x: auto; white-space: nowrap;
+  }
+  #btn-exp-up {
+    width: 19px; height: 19px; padding: 0; border-radius: 3px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: 1px solid transparent;
+    color: var(--text-secondary); cursor: pointer;
+  }
+  #btn-exp-up:hover:not(:disabled) {
+    background: rgba(128, 134, 148, 0.16); color: var(--text-primary);
+  }
+  #btn-exp-up:disabled { opacity: 0.32; cursor: default; }
+  .exp-crumb {
+    padding: 2px 5px; border-radius: 3px; border: none; background: transparent;
+    color: var(--text-secondary); font-size: 11px; font-family: inherit;
+    cursor: pointer; flex-shrink: 0; line-height: 1.2;
+  }
+  .exp-crumb:hover { background: rgba(128, 134, 148, 0.14); color: var(--text-primary); }
+  .exp-crumb.current { color: var(--text-primary); font-weight: 600; cursor: default; }
+  .exp-crumb.current:hover { background: transparent; }
+  .exp-crumb-sep { color: var(--text-muted); font-size: 11px; user-select: none; flex-shrink: 0; }
+  #file-table-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; background: var(--bg-timeline);
     -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     touch-action: pan-y;
   }
@@ -1157,8 +1187,23 @@
   }
   .exp-add-btn:hover { background: var(--accent); color: #ffffff; }
   table.exp-table tr:hover .exp-add-btn { color: var(--text-primary); }
+  .exp-folder-btn {
+    width: 20px; height: 20px; border-radius: 3px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: 1px solid transparent;
+    color: #e2b340; cursor: pointer;
+  }
+  .exp-folder-btn:hover { background: rgba(226, 179, 64, 0.18); }
+  .exp-folder-btn.up-btn { color: var(--text-secondary); }
+  .exp-folder-btn.up-btn:hover { background: rgba(128, 134, 148, 0.18); color: var(--text-primary); }
+  tr.exp-folder-row td:nth-child(2) { color: var(--text-primary); font-weight: 500; }
+  tr.exp-folder-row.up-row td:nth-child(2) { color: var(--text-secondary); font-weight: 500; }
+  .exp-folder-hint {
+    margin-left: 8px; font-size: 10px; font-weight: 400; color: var(--text-muted);
+  }
   .type-lbl { font-size: 11px; color: var(--text-muted); }
   .type-lbl.oneshot { color: var(--cycle-gold); }
+  .type-lbl.folder-lbl { color: #d6a93f; }
   .key-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
 
   /* ==================== MODALS & TOAST ==================== */
@@ -1774,19 +1819,27 @@
       <div id="folder-tree"></div>
       <div id="v-splitter"></div>
       <div id="file-table-wrap">
-        <table class="exp-table">
-          <thead>
-            <tr>
-              <th style="width:36px;"></th>
-              <th>Filename</th>
-              <th style="width:74px;">Type</th>
-              <th class="num" style="width:62px;">BPM</th>
-              <th class="num" style="width:62px;">Beats</th>
-              <th style="width:52px;">Key</th>
-            </tr>
-          </thead>
-          <tbody id="explorer-tbody"></tbody>
-        </table>
+        <div id="exp-pathbar">
+          <button id="btn-exp-up" title="Up one folder" disabled>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+          </button>
+          <div id="exp-breadcrumbs" style="display:flex;align-items:center;gap:2px;min-width:0;"></div>
+        </div>
+        <div id="file-table-scroll">
+          <table class="exp-table">
+            <thead>
+              <tr>
+                <th style="width:36px;"></th>
+                <th>Filename</th>
+                <th style="width:74px;">Type</th>
+                <th class="num" style="width:62px;">BPM</th>
+                <th class="num" style="width:62px;">Beats</th>
+                <th style="width:52px;">Key</th>
+              </tr>
+            </thead>
+            <tbody id="explorer-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
     </div>
@@ -2127,6 +2180,7 @@
     serverSearchResults: null,
     serverSearchMeta: null,
     selectedFileId: null,
+    selectedFolderRow: null,
     previewingFileId: null,
     selectedClipId: null,
     savedFolders: new Map(),
@@ -7365,18 +7419,7 @@
         div.appendChild(acts);
 
         div.addEventListener('click', async () => {
-          stopAudition();
-          state.activeBrowserNode = { kind: 'server', rootId, relPath, label: name };
-          state.serverSearchResults = null;
-          state.serverSearchMeta = null;
-          if (!state.treeExpanded.has(key) && (isRoot || hasSubdirs)) {
-            state.treeExpanded.add(key);
-          }
-          renderFolderTree();
-          renderExplorerTable();
-          await loadServerFolder(rootId, relPath, false);
-          const q = (document.getElementById('exp-search').value || '').trim();
-          if (q.length >= 2) scheduleServerSearch(q);
+          await openServerFolder(rootId, relPath, name);
         });
         tree.appendChild(div);
 
@@ -7527,14 +7570,150 @@
     }
   }
 
+  async function openServerFolder(rootId, relPath, label) {
+    stopAudition();
+    const cleanRel = (relPath || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+    const rootObj = state.serverRoots.find(r => r.id === rootId);
+    const parts = cleanRel ? cleanRel.split('/').filter(Boolean) : [];
+    const dispLabel = label || (parts.length ? parts[parts.length - 1] : (rootObj ? rootObj.name : rootId));
+    state.activeBrowserNode = { kind: 'server', rootId, relPath: cleanRel, label: dispLabel };
+    state.serverSearchResults = null;
+    state.serverSearchMeta = null;
+    state.selectedFileId = null;
+    state.selectedFolderRow = null;
+    // Expand root and all ancestor folders so left tree stays in sync
+    state.treeExpanded.add(dirKey(rootId, ''));
+    let prefix = '';
+    for (const part of parts) {
+      prefix = prefix ? (prefix + '/' + part) : part;
+      state.treeExpanded.add(dirKey(rootId, prefix));
+    }
+    renderFolderTree();
+    renderExplorerTable();
+    const sc = document.getElementById('file-table-scroll');
+    if (sc) sc.scrollTop = 0;
+    await loadServerFolder(rootId, cleanRel, false);
+    const actEl = document.querySelector('#folder-tree .folder-item.active');
+    if (actEl && actEl.scrollIntoView) actEl.scrollIntoView({ block: 'nearest' });
+    const q = (document.getElementById('exp-search').value || '').trim();
+    if (q.length >= 2) scheduleServerSearch(q);
+  }
+
+  function openStaticFolder(folderId, label) {
+    stopAudition();
+    const pack = state.staticPack;
+    if (!pack) return;
+    const cat = folderId === '__all__' ? null : pack.folders.find(c => c.id === folderId);
+    state.activeBrowserNode = { kind: 'static', folderId, label: label || (cat ? cat.name : pack.name) };
+    state.serverSearchResults = null;
+    state.serverSearchMeta = null;
+    state.selectedFileId = null;
+    state.selectedFolderRow = null;
+    state.treeExpanded.add('static::root');
+    renderFolderTree();
+    renderExplorerTable();
+    const sc = document.getElementById('file-table-scroll');
+    if (sc) sc.scrollTop = 0;
+  }
+
+  function renderExplorerPathbar() {
+    const upBtn = document.getElementById('btn-exp-up');
+    const crumbsEl = document.getElementById('exp-breadcrumbs');
+    if (!upBtn || !crumbsEl) return;
+    crumbsEl.innerHTML = '';
+
+    const active = state.activeBrowserNode || { kind: 'virtual', folder: state.selectedFolder };
+    const addCrumb = (text, isCurrent, onClick) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'exp-crumb' + (isCurrent ? ' current' : '');
+      btn.textContent = text;
+      if (!isCurrent && onClick) btn.addEventListener('click', onClick);
+      crumbsEl.appendChild(btn);
+    };
+    const addSep = () => {
+      const sp = document.createElement('span');
+      sp.className = 'exp-crumb-sep';
+      sp.textContent = '›';
+      crumbsEl.appendChild(sp);
+    };
+
+    if (active.kind === 'server') {
+      const rootObj = state.serverRoots.find(r => r.id === active.rootId);
+      const rootName = rootObj ? rootObj.name : active.rootId;
+      const parts = (active.relPath || '').split('/').filter(Boolean);
+      addCrumb(rootName, parts.length === 0, () => openServerFolder(active.rootId, '', rootName));
+      let acc = '';
+      parts.forEach((part, idx) => {
+        addSep();
+        acc = acc ? (acc + '/' + part) : part;
+        const targetRel = acc;
+        const isLast = idx === parts.length - 1;
+        addCrumb(part, isLast, () => openServerFolder(active.rootId, targetRel, part));
+      });
+      upBtn.disabled = parts.length === 0;
+      upBtn.onclick = parts.length === 0 ? null : () => {
+        const parentParts = parts.slice(0, -1);
+        const parentRel = parentParts.join('/');
+        const parentLbl = parentParts.length ? parentParts[parentParts.length - 1] : rootName;
+        openServerFolder(active.rootId, parentRel, parentLbl);
+      };
+    } else if (active.kind === 'static' && state.staticPack) {
+      const isAll = active.folderId === '__all__';
+      addCrumb(state.staticPack.name || 'Starter Loops (CC0)', isAll, () => openStaticFolder('__all__', state.staticPack.name));
+      if (!isAll) {
+        addSep();
+        const cat = state.staticPack.folders.find(c => c.id === active.folderId);
+        addCrumb(cat ? cat.name : active.folderId, true, null);
+      }
+      upBtn.disabled = isAll;
+      upBtn.onclick = isAll ? null : () => openStaticFolder('__all__', state.staticPack.name);
+    } else {
+      addCrumb(active.folder || state.selectedFolder || 'Demo Loops', true, null);
+      upBtn.disabled = true;
+      upBtn.onclick = null;
+    }
+  }
+
+  function makeExplorerFolderRow(opts) {
+    const tr = document.createElement('tr');
+    tr.className = 'exp-folder-row' + (opts.isUp ? ' up-row' : '') + (opts.selected ? ' selected' : '');
+    const iconSvg = opts.isUp
+      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>'
+      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    const hintHtml = opts.hint ? ('<span class="exp-folder-hint">' + String(opts.hint).replace(/[<>&"]/g, '') + '</span>') : '';
+    const subHtml = opts.badge ? ('<span class="type-lbl folder-lbl">' + opts.badge + '</span>') : '<span class="type-lbl folder-lbl">Folder</span>';
+    tr.innerHTML =
+      '<td><button type="button" class="exp-folder-btn' + (opts.isUp ? ' up-btn' : '') + '" data-open-folder="1" title="' + (opts.isUp ? 'Up one folder' : 'Open folder') + '">' + iconSvg + '</button></td>' +
+      '<td>' + String(opts.name).replace(/[<>&"]/g, '') + hintHtml + '</td>' +
+      '<td>' + subHtml + '</td>' +
+      '<td class="num" style="color:var(--text-muted);">—</td>' +
+      '<td class="num" style="color:var(--text-muted);">—</td>' +
+      '<td style="color:var(--text-muted);">—</td>';
+    tr.querySelector('[data-open-folder="1"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      opts.onOpen();
+    });
+    tr.addEventListener('click', () => {
+      if (opts.onSelect) opts.onSelect(tr);
+    });
+    tr.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      opts.onOpen();
+    });
+    return tr;
+  }
+
   function renderExplorerTable() {
     const tbody = document.getElementById('explorer-tbody');
     const qRaw = document.getElementById('exp-search').value.trim();
     const q = qRaw.toLowerCase();
     tbody.innerHTML = '';
+    renderExplorerPathbar();
 
     const active = state.activeBrowserNode || { kind: 'virtual', folder: state.selectedFolder };
     let rows = [];
+    let folderRows = [];
     let isSearchMode = false;
 
     if (active.kind === 'server') {
@@ -7551,12 +7730,58 @@
           tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">' + cached.error + '</td></tr>';
           return;
         }
+        const allSubfolders = Array.isArray(cached.folders) ? cached.folders : [];
+        folderRows = q ? allSubfolders.filter(f => f.name.toLowerCase().includes(q)) : allSubfolders;
         rows = q ? cached.files.filter(f => f.name.toLowerCase().includes(q)) : cached.files;
-        if (rows.length === 0) {
-          const msg = cached.folders && cached.folders.length > 0
-            ? (cached.folders.length + ' subfolder(s) — click a folder on the left or search across all loops')
-            : 'No audio files in this folder';
-          tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">' + msg + '</td></tr>';
+
+        // Parent ".." row when inside any subfolder
+        if (!q && active.relPath) {
+          const parts = active.relPath.split('/').filter(Boolean);
+          const rootObj = state.serverRoots.find(r => r.id === active.rootId);
+          const rootName = rootObj ? rootObj.name : active.rootId;
+          const parentParts = parts.slice(0, -1);
+          const parentRel = parentParts.join('/');
+          const parentLbl = parentParts.length ? parentParts[parentParts.length - 1] : rootName;
+          tbody.appendChild(makeExplorerFolderRow({
+            name: '..',
+            hint: 'Up to ' + parentLbl,
+            isUp: true,
+            badge: 'Up',
+            selected: false,
+            onSelect: () => {
+              state.selectedFileId = null;
+              state.selectedFolderRow = '__up__';
+              tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+            },
+            onOpen: () => openServerFolder(active.rootId, parentRel, parentLbl)
+          }));
+        }
+
+        // Subfolder rows (Windows Explorer / ACID Pro style)
+        for (const sub of folderRows) {
+          tbody.appendChild(makeExplorerFolderRow({
+            name: sub.name,
+            hint: sub.hasSubdirs ? 'Double-click to browse' : '',
+            isUp: false,
+            badge: 'Folder',
+            selected: state.selectedFolderRow === sub.relPath,
+            onSelect: (trEl) => {
+              stopAudition();
+              state.selectedFileId = null;
+              state.selectedFolderRow = sub.relPath;
+              tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+              trEl.classList.add('selected');
+            },
+            onOpen: () => openServerFolder(active.rootId, sub.relPath, sub.name)
+          }));
+        }
+
+        if (folderRows.length === 0 && rows.length === 0) {
+          const msg = q ? ('No matches for "' + qRaw.replace(/[<>&"]/g, '') + '"') : 'No audio files or subfolders in this folder';
+          const emptyTr = document.createElement('tr');
+          emptyTr.className = 'exp-status-row';
+          emptyTr.innerHTML = '<td colspan="6">' + msg + '</td>';
+          tbody.appendChild(emptyTr);
           return;
         }
       }
@@ -7573,14 +7798,42 @@
           (f.staticFolderName && f.staticFolderName.toLowerCase().includes(q))
         ).map(f => { f._searchFolder = f.staticFolderName || ''; return f; });
       } else if (active.folderId === '__all__') {
+        for (const cat of pack.folders) {
+          tbody.appendChild(makeExplorerFolderRow({
+            name: cat.name,
+            hint: cat.files.length + ' loops',
+            isUp: false,
+            badge: 'Folder',
+            selected: state.selectedFolderRow === ('static:' + cat.id),
+            onSelect: (trEl) => {
+              stopAudition();
+              state.selectedFileId = null;
+              state.selectedFolderRow = 'static:' + cat.id;
+              tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+              trEl.classList.add('selected');
+            },
+            onOpen: () => openStaticFolder(cat.id, cat.name)
+          }));
+        }
         isSearchMode = true;
         rows = pack.allFiles.map(f => { f._searchFolder = f.staticFolderName || ''; return f; });
       } else {
+        tbody.appendChild(makeExplorerFolderRow({
+          name: '..',
+          hint: 'Up to ' + (pack.name || 'Starter Loops (CC0)'),
+          isUp: true,
+          badge: 'Up',
+          selected: false,
+          onOpen: () => openStaticFolder('__all__', pack.name)
+        }));
         const cat = pack.folders.find(c => c.id === active.folderId);
         rows = cat ? cat.files : [];
       }
       if (!isSearchMode && rows.length === 0) {
-        tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">No loops in this category</td></tr>';
+        const emptyTr = document.createElement('tr');
+        emptyTr.className = 'exp-status-row';
+        emptyTr.innerHTML = '<td colspan="6">No loops in this category</td>';
+        tbody.appendChild(emptyTr);
         return;
       }
     } else {
