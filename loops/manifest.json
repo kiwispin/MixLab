@@ -1,0 +1,649 @@
+{
+  "name": "Starter Loops (CC0)",
+  "license": "CC0-1.0",
+  "totalFiles": 55,
+  "totalBytes": 28646924,
+  "folders": [
+    {
+      "id": "01_Drums",
+      "name": "01 Drums",
+      "files": [
+        {
+          "name": "Drumkit_BoomBap_85bpm.wav",
+          "relPath": "01_Drums/Drumkit_BoomBap_85bpm.wav",
+          "size": 520196,
+          "acid": {
+            "type": "loop",
+            "bpm": 81.4,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_Break_90bpm.wav",
+          "relPath": "01_Drums/Drumkit_Break_90bpm.wav",
+          "size": 471700,
+          "acid": {
+            "type": "loop",
+            "bpm": 90.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_Fast_140bpm.wav",
+          "relPath": "01_Drums/Drumkit_Fast_140bpm.wav",
+          "size": 303264,
+          "acid": {
+            "type": "loop",
+            "bpm": 140.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_Funk_105bpm.wav",
+          "relPath": "01_Drums/Drumkit_Funk_105bpm.wav",
+          "size": 404324,
+          "acid": {
+            "type": "loop",
+            "bpm": 105.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_Groove_90bpm.wav",
+          "relPath": "01_Drums/Drumkit_Groove_90bpm.wav",
+          "size": 599100,
+          "acid": {
+            "type": "loop",
+            "bpm": 88.3,
+            "beats": 5,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_HipHop_95bpm.wav",
+          "relPath": "01_Drums/Drumkit_HipHop_95bpm.wav",
+          "size": 446880,
+          "acid": {
+            "type": "loop",
+            "bpm": 95.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_House_120bpm.wav",
+          "relPath": "01_Drums/Drumkit_House_120bpm.wav",
+          "size": 353796,
+          "acid": {
+            "type": "loop",
+            "bpm": 120.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_Pop_110bpm.wav",
+          "relPath": "01_Drums/Drumkit_Pop_110bpm.wav",
+          "size": 385952,
+          "acid": {
+            "type": "loop",
+            "bpm": 110.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Drumkit_Rock_130bpm.wav",
+          "relPath": "01_Drums/Drumkit_Rock_130bpm.wav",
+          "size": 402064,
+          "acid": {
+            "type": "loop",
+            "bpm": 131.6,
+            "beats": 5,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Juno6_ElectroBeat_140bpm.wav",
+          "relPath": "01_Drums/Juno6_ElectroBeat_140bpm.wav",
+          "size": 303264,
+          "acid": {
+            "type": "loop",
+            "bpm": 140.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Korg_Minipops_120bpm.wav",
+          "relPath": "01_Drums/Korg_Minipops_120bpm.wav",
+          "size": 353796,
+          "acid": {
+            "type": "loop",
+            "bpm": 120.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Korg_Minipops_85bpm.wav",
+          "relPath": "01_Drums/Korg_Minipops_85bpm.wav",
+          "size": 499444,
+          "acid": {
+            "type": "loop",
+            "bpm": 85.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "RhythmAce_Vintage_100bpm.wav",
+          "relPath": "01_Drums/RhythmAce_Vintage_100bpm.wav",
+          "size": 424540,
+          "acid": {
+            "type": "loop",
+            "bpm": 100.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "RhythmKing_124bpm.wav",
+          "relPath": "01_Drums/RhythmKing_124bpm.wav",
+          "size": 519316,
+          "acid": {
+            "type": "loop",
+            "bpm": 122.3,
+            "beats": 6,
+            "rootNote": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "02_Grooves_FX",
+      "name": "02 Grooves & FX",
+      "files": [
+        {
+          "name": "FX_Groove_100bpm.wav",
+          "relPath": "02_Grooves_FX/FX_Groove_100bpm.wav",
+          "size": 846796,
+          "acid": {
+            "type": "loop",
+            "bpm": 100.0,
+            "beats": 8,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "FX_Groove_127bpm.wav",
+          "relPath": "02_Grooves_FX/FX_Groove_127bpm.wav",
+          "size": 666784,
+          "acid": {
+            "type": "loop",
+            "bpm": 127.0,
+            "beats": 8,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "FX_Groove_90bpm.wav",
+          "relPath": "02_Grooves_FX/FX_Groove_90bpm.wav",
+          "size": 940876,
+          "acid": {
+            "type": "loop",
+            "bpm": 90.0,
+            "beats": 8,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "TapeFX_impact.wav",
+          "relPath": "02_Grooves_FX/TapeFX_impact.wav",
+          "size": 352876,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 120.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "TapeFX_reverse-noise.wav",
+          "relPath": "02_Grooves_FX/TapeFX_reverse-noise.wav",
+          "size": 352876,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 120.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "TapeFX_riser.wav",
+          "relPath": "02_Grooves_FX/TapeFX_riser.wav",
+          "size": 352876,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 120.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "TapeFX_vinyl.wav",
+          "relPath": "02_Grooves_FX/TapeFX_vinyl.wav",
+          "size": 705676,
+          "acid": {
+            "type": "loop",
+            "bpm": 120.0,
+            "beats": 8,
+            "rootNote": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "03_Bass",
+      "name": "03 Bass",
+      "files": [
+        {
+          "name": "DeepBass_growl.wav",
+          "relPath": "03_Bass/DeepBass_growl.wav",
+          "size": 264676,
+          "acid": {
+            "type": "loop",
+            "bpm": 120.0,
+            "beats": 3,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "DeepBass_pluck.wav",
+          "relPath": "03_Bass/DeepBass_pluck.wav",
+          "size": 141196,
+          "acid": {
+            "type": "loop",
+            "bpm": 150.0,
+            "beats": 2,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "DeepBass_reese.wav",
+          "relPath": "03_Bass/DeepBass_reese.wav",
+          "size": 264676,
+          "acid": {
+            "type": "loop",
+            "bpm": 120.0,
+            "beats": 3,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "DeepBass_sub-a.wav",
+          "relPath": "03_Bass/DeepBass_sub-a.wav",
+          "size": 264676,
+          "acid": {
+            "type": "loop",
+            "bpm": 120.0,
+            "beats": 3,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "Funk_Slap_Bass_110bpm_Am.wav",
+          "relPath": "03_Bass/Funk_Slap_Bass_110bpm_Am.wav",
+          "size": 769820,
+          "acid": {
+            "type": "loop",
+            "bpm": 110.0,
+            "beats": 8,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "House_Synth_Bass_124bpm_Am.wav",
+          "relPath": "03_Bass/House_Synth_Bass_124bpm_Am.wav",
+          "size": 682916,
+          "acid": {
+            "type": "loop",
+            "bpm": 124.0,
+            "beats": 8,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "LoFi_Warm_Sub_85bpm_Cm.wav",
+          "relPath": "03_Bass/LoFi_Warm_Sub_85bpm_Cm.wav",
+          "size": 996216,
+          "acid": {
+            "type": "loop",
+            "bpm": 85.0,
+            "beats": 8,
+            "rootNote": 0
+          }
+        },
+        {
+          "name": "Techno_BeatBass_128bpm.wav",
+          "relPath": "03_Bass/Techno_BeatBass_128bpm.wav",
+          "size": 1209676,
+          "acid": {
+            "type": "loop",
+            "bpm": 131.2,
+            "beats": 15,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Trap_808_Groove_140bpm_Dm.wav",
+          "relPath": "03_Bass/Trap_808_Groove_140bpm_Dm.wav",
+          "size": 604876,
+          "acid": {
+            "type": "loop",
+            "bpm": 140.0,
+            "beats": 8,
+            "rootNote": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "04_Melodies_Chords",
+      "name": "04 Melodies & Chords",
+      "files": [
+        {
+          "name": "Bright_Keys_160bpm_C.wav",
+          "relPath": "04_Melodies_Chords/Bright_Keys_160bpm_C.wav",
+          "size": 529276,
+          "acid": {
+            "type": "loop",
+            "bpm": 160.0,
+            "beats": 8,
+            "rootNote": 0
+          }
+        },
+        {
+          "name": "Chip_Bounce_150bpm_Cm.wav",
+          "relPath": "04_Melodies_Chords/Chip_Bounce_150bpm_Cm.wav",
+          "size": 564556,
+          "acid": {
+            "type": "loop",
+            "bpm": 150.0,
+            "beats": 8,
+            "rootNote": 0
+          }
+        },
+        {
+          "name": "Chip_Chords_140bpm_Am.wav",
+          "relPath": "04_Melodies_Chords/Chip_Chords_140bpm_Am.wav",
+          "size": 604876,
+          "acid": {
+            "type": "loop",
+            "bpm": 140.0,
+            "beats": 8,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "Chip_Dream_128bpm_Bm.wav",
+          "relPath": "04_Melodies_Chords/Chip_Dream_128bpm_Bm.wav",
+          "size": 661576,
+          "acid": {
+            "type": "loop",
+            "bpm": 128.0,
+            "beats": 8,
+            "rootNote": 11
+          }
+        },
+        {
+          "name": "Clouds_Melody_140bpm_Cm.wav",
+          "relPath": "04_Melodies_Chords/Clouds_Melody_140bpm_Cm.wav",
+          "size": 604876,
+          "acid": {
+            "type": "loop",
+            "bpm": 140.0,
+            "beats": 8,
+            "rootNote": 0
+          }
+        },
+        {
+          "name": "Cold_Cash_160bpm_Am.wav",
+          "relPath": "04_Melodies_Chords/Cold_Cash_160bpm_Am.wav",
+          "size": 529276,
+          "acid": {
+            "type": "loop",
+            "bpm": 160.0,
+            "beats": 8,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "Cold_Press_Loop.wav",
+          "relPath": "04_Melodies_Chords/Cold_Press_Loop.wav",
+          "size": 757312,
+          "acid": {
+            "type": "loop",
+            "bpm": 111.8,
+            "beats": 8,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Ecta_Melodic_Loop.wav",
+          "relPath": "04_Melodies_Chords/Ecta_Melodic_Loop.wav",
+          "size": 661576,
+          "acid": {
+            "type": "loop",
+            "bpm": 128.0,
+            "beats": 8,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Halo_Synth_148bpm_Gm.wav",
+          "relPath": "04_Melodies_Chords/Halo_Synth_148bpm_Gm.wav",
+          "size": 572184,
+          "acid": {
+            "type": "loop",
+            "bpm": 148.0,
+            "beats": 8,
+            "rootNote": 7
+          }
+        },
+        {
+          "name": "Happy_Chat_75bpm.wav",
+          "relPath": "04_Melodies_Chords/Happy_Chat_75bpm.wav",
+          "size": 564556,
+          "acid": {
+            "type": "loop",
+            "bpm": 75.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Japan_3010_75bpm.wav",
+          "relPath": "04_Melodies_Chords/Japan_3010_75bpm.wav",
+          "size": 564556,
+          "acid": {
+            "type": "loop",
+            "bpm": 75.0,
+            "beats": 4,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Sunday_Drive_150bpm_G.wav",
+          "relPath": "04_Melodies_Chords/Sunday_Drive_150bpm_G.wav",
+          "size": 564556,
+          "acid": {
+            "type": "loop",
+            "bpm": 150.0,
+            "beats": 8,
+            "rootNote": 7
+          }
+        },
+        {
+          "name": "Sunday_Tape_142bpm_F.wav",
+          "relPath": "04_Melodies_Chords/Sunday_Tape_142bpm_F.wav",
+          "size": 596356,
+          "acid": {
+            "type": "loop",
+            "bpm": 142.0,
+            "beats": 8,
+            "rootNote": 5
+          }
+        },
+        {
+          "name": "Victory_Lap_140bpm_Bb.wav",
+          "relPath": "04_Melodies_Chords/Victory_Lap_140bpm_Bb.wav",
+          "size": 604876,
+          "acid": {
+            "type": "loop",
+            "bpm": 140.0,
+            "beats": 8,
+            "rootNote": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "05_Pads_Ambient",
+      "name": "05 Pads & Ambient",
+      "files": [
+        {
+          "name": "AmbientPad_pad-air.wav",
+          "relPath": "05_Pads_Ambient/AmbientPad_pad-air.wav",
+          "size": 705676,
+          "acid": {
+            "type": "loop",
+            "bpm": 75.0,
+            "beats": 5,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "AmbientPad_pad-dark.wav",
+          "relPath": "05_Pads_Ambient/AmbientPad_pad-dark.wav",
+          "size": 705676,
+          "acid": {
+            "type": "loop",
+            "bpm": 75.0,
+            "beats": 5,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "AmbientPad_pad-glass.wav",
+          "relPath": "05_Pads_Ambient/AmbientPad_pad-glass.wav",
+          "size": 705676,
+          "acid": {
+            "type": "loop",
+            "bpm": 75.0,
+            "beats": 5,
+            "rootNote": 9
+          }
+        },
+        {
+          "name": "Cold_Press_Delay_Pad.wav",
+          "relPath": "05_Pads_Ambient/Cold_Press_Delay_Pad.wav",
+          "size": 756088,
+          "acid": {
+            "type": "loop",
+            "bpm": 112.0,
+            "beats": 8,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Soft_Sand_Texture.wav",
+          "relPath": "05_Pads_Ambient/Soft_Sand_Texture.wav",
+          "size": 659088,
+          "acid": {
+            "type": "loop",
+            "bpm": 128.5,
+            "beats": 8,
+            "rootNote": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "06_Vocals",
+      "name": "06 Vocals",
+      "files": [
+        {
+          "name": "House_Vocal_Ahh_124bpm_Ab.wav",
+          "relPath": "06_Vocals/House_Vocal_Ahh_124bpm_Ab.wav",
+          "size": 341496,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 124.0,
+            "beats": 4,
+            "rootNote": 8
+          }
+        },
+        {
+          "name": "House_Vocal_AllNightLong_124bpm_Ab.wav",
+          "relPath": "06_Vocals/House_Vocal_AllNightLong_124bpm_Ab.wav",
+          "size": 341496,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 124.0,
+            "beats": 4,
+            "rootNote": 8
+          }
+        },
+        {
+          "name": "House_Vocal_AndHigher_124bpm_Ab.wav",
+          "relPath": "06_Vocals/House_Vocal_AndHigher_124bpm_Ab.wav",
+          "size": 341496,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 124.0,
+            "beats": 4,
+            "rootNote": 8
+          }
+        },
+        {
+          "name": "Vocal_Chop_Ah.wav",
+          "relPath": "06_Vocals/Vocal_Chop_Ah.wav",
+          "size": 35624,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 120.0,
+            "beats": 1,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Vocal_Shout_Alright.wav",
+          "relPath": "06_Vocals/Vocal_Shout_Alright.wav",
+          "size": 93304,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 120.0,
+            "beats": 1,
+            "rootNote": -1
+          }
+        },
+        {
+          "name": "Vocal_Shout_AreYouReady.wav",
+          "relPath": "06_Vocals/Vocal_Shout_AreYouReady.wav",
+          "size": 175772,
+          "acid": {
+            "type": "oneshot",
+            "bpm": 120.0,
+            "beats": 2,
+            "rootNote": -1
+          }
+        }
+      ]
+    }
+  ]
+}

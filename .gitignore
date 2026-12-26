@@ -1,0 +1,14 @@
+# Local / copyrighted test projects (NEVER push)
+*.acd-zip
+*.acd
+*.mixlab
+
+# Local server machine config & cache
+mixlab_config.json
+mixlab_index_cache.json
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,48 @@
+MixLab CC0 1.0 Starter Loop Pack
+=================================
+
+All audio files in this folder (`loops/`) are dedicated to the public domain
+under the Creative Commons Zero 1.0 Universal (CC0 1.0) Public Domain Dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+You may copy, modify, distribute, and perform these loops, even for commercial
+purposes, without asking permission or providing attribution.
+
+Sources Included
+----------------
+1. sounds of pure destruction — BeatLoopsVol01, BeatLoopsVolume02,
+   AceToneRhythmAceDrumLoopsForDownload, CollectionOfLoopsVol01 (Internet Archive, CC0 1.0)
+   - https://archive.org/details/BeatLoopsVol01
+   - https://archive.org/details/BeatLoopsVolume02
+   - https://archive.org/details/AceToneRhythmAceDrumLoopsForDownload
+   - https://archive.org/details/CollectionOfLoopsVol01
+
+2. neko233 — Wisp Open Library: tape-fx, deep-bass, ambient-pads (GitHub, CC0 1.0)
+   - https://github.com/neko233-com/wisp-open-library
+
+3. pdtnc — TechnoBassLoop (Internet Archive, CC0 1.0)
+   - https://archive.org/details/TechnoBassLoop
+
+4. robert — Cash Loops, Cash Loops Vol 2, Premium Melody (Internet Archive, CC0 1.0)
+   - https://archive.org/details/badgamesounds-pack-495ea3b4619140e58170
+   - https://archive.org/details/badgamesounds-pack-2bb8c9e038d54604a1a4
+   - https://archive.org/details/badgamesounds-pack-a8ac84d305e04d3d84a4
+
+5. Loopkit — HappyChat75BPM001 (Internet Archive, CC0 1.0)
+   - https://archive.org/details/HappyChat75BPM001
+
+6. Pablo Perez — Social Media Audio Loops and Clips (Internet Archive, CC0 1.0)
+   - https://archive.org/details/socialmedialoops
+
+7. Producer Space — Complete CC0 Sample Library (selected classroom-safe hooks,
+   Internet Archive, CC0 1.0)
+   - https://archive.org/details/producer-space-cc0-sample-library
+
+8. MixLab Synthesized Bass Grooves (CC0 1.0):
+   - Funk_Slap_Bass_110bpm_Am.wav
+   - House_Synth_Bass_124bpm_Am.wav
+   - LoFi_Warm_Sub_85bpm_Cm.wav
+   - Trap_808_Groove_140bpm_Dm.wav
+   Synthesized procedurally for MixLab and dedicated to the public domain (CC0 1.0).
+
+Total loops packaged: 55
