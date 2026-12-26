@@ -208,7 +208,7 @@ def save_config(roots: list[dict], locked: bool = False) -> None:
     CONFIG_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def load_index_cache(roots: list[dict], force_reindex: bool = False) -> set[str]:
+def load_index_cache(roots: list[dict], force_reindex: bool = False, trust_cache: bool = False) -> set[str]:
     """Hydrate _SEARCH_INDICES from mixlab_index_cache.json; return root ids needing refresh."""
     stale_ids: set[str] = {r["id"] for r in roots}
     if force_reindex or not INDEX_CACHE_PATH.exists():
@@ -246,7 +246,7 @@ def load_index_cache(roots: list[dict], force_reindex: bool = False) -> set[str]
                 "updated": updated,
             }
         print(f"[MixLab] Loaded cached index for '{r['name']}' ({len(items)} files)")
-        if (now - updated) < INDEX_MAX_AGE_SEC:
+        if trust_cache or (now - updated) < INDEX_MAX_AGE_SEC:
             stale_ids.discard(rid)
     return stale_ids
 
@@ -312,9 +312,43 @@ def dir_has_subdirs(path: Path) -> bool:
     return False
 
 
-def start_search_index_build(root: dict, force: bool = False) -> None:
+def build_search_index_sync(root: dict) -> int:
     root_id = root["id"]
     root_path = root["path"]
+    t0 = time.time()
+    items: list[tuple[str, str, str, int]] = []
+    try:
+        real_root = os.path.realpath(root_path)
+        for dirpath, dirnames, filenames in os.walk(real_root):
+            dirnames.sort(key=natural_key)
+            for fn in filenames:
+                ext = os.path.splitext(fn)[1].lower()
+                if ext not in AUDIO_EXTS:
+                    continue
+                full = os.path.join(dirpath, fn)
+                rel = os.path.relpath(full, real_root).replace("\\", "/")
+                try:
+                    sz = os.path.getsize(full)
+                except OSError:
+                    sz = 0
+                items.append((rel, fn, rel.lower(), sz))
+    except OSError as exc:
+        print(f"[MixLab] Index warning for {root_id}: {exc}")
+    with _SEARCH_LOCK:
+        _SEARCH_INDICES[root_id] = {
+            "building": False,
+            "ready": True,
+            "items": items,
+            "count": len(items),
+            "updated": time.time(),
+        }
+    elapsed = time.time() - t0
+    print(f"[MixLab] Indexed {len(items)} audio files in '{root['name']}' ({root_path}) in {elapsed:.2f}s")
+    return len(items)
+
+
+def start_search_index_build(root: dict, force: bool = False) -> None:
+    root_id = root["id"]
     with _SEARCH_LOCK:
         st = _SEARCH_INDICES.get(root_id)
         if st and (st.get("building") or (st.get("ready") and not force)):
@@ -325,34 +359,8 @@ def start_search_index_build(root: dict, force: bool = False) -> None:
             _SEARCH_INDICES[root_id] = {"building": True, "ready": False, "items": [], "count": 0, "updated": time.time()}
 
     def worker():
-        items: list[tuple[str, str, str, int]] = []
-        try:
-            real_root = os.path.realpath(root_path)
-            for dirpath, dirnames, filenames in os.walk(real_root):
-                dirnames.sort(key=natural_key)
-                for fn in filenames:
-                    ext = os.path.splitext(fn)[1].lower()
-                    if ext not in AUDIO_EXTS:
-                        continue
-                    full = os.path.join(dirpath, fn)
-                    rel = os.path.relpath(full, real_root).replace("\\", "/")
-                    try:
-                        sz = os.path.getsize(full)
-                    except OSError:
-                        sz = 0
-                    items.append((rel, fn, rel.lower(), sz))
-        except OSError as exc:
-            print(f"[MixLab] Index warning for {root_id}: {exc}")
-        with _SEARCH_LOCK:
-            _SEARCH_INDICES[root_id] = {
-                "building": False,
-                "ready": True,
-                "items": items,
-                "count": len(items),
-                "updated": time.time(),
-            }
+        build_search_index_sync(root)
         save_index_cache()
-        print(f"[MixLab] Indexed {len(items)} audio files in '{root['name']}' ({root_path})")
 
     threading.Thread(target=worker, daemon=True).start()
 
@@ -643,11 +651,25 @@ def main():
     parser.add_argument("--loops", default=None, help="Optional extra loops folder path")
     parser.add_argument("--locked", action="store_true", help="Lock library paths (read-only student mode)")
     parser.add_argument("--reindex", action="store_true", help="Force rebuild of disk search index cache")
+    parser.add_argument("--index-only", action="store_true", help="Build/refresh disk search index cache and exit")
     args = parser.parse_args()
 
     global ROOTS, LOCKED
     ROOTS, LOCKED = load_config(args.loops, args.locked)
-    stale_ids = load_index_cache(ROOTS, force_reindex=args.reindex)
+
+    if args.index_only:
+        print(f"[MixLab] Building loop index cache ({len(ROOTS)} root(s))...")
+        for r in ROOTS:
+            if os.path.isdir(r["path"]):
+                build_search_index_sync(r)
+            else:
+                print(f"[MixLab] MISSING: '{r['name']}' -> {r['path']}")
+        save_index_cache()
+        print(f"[MixLab] Saved index cache to {INDEX_CACHE_PATH}")
+        return
+
+    trust_cache = LOCKED and not args.reindex
+    stale_ids = load_index_cache(ROOTS, force_reindex=args.reindex, trust_cache=trust_cache)
     for r in ROOTS:
         if os.path.isdir(r["path"]) and r["id"] in stale_ids:
             start_search_index_build(r, force=args.reindex)

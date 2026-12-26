@@ -3,9 +3,10 @@
 *.acd
 *.mixlab
 
-# Local server machine config & cache
+# Local server machine config, cache & optional portable Python
 mixlab_config.json
 mixlab_index_cache.json
+python/
 
 # Python / OS artifacts
 __pycache__/
