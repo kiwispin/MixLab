@@ -8084,6 +8084,35 @@
     renderFolderTree(); renderExplorerTable();
   }
 
+  function initBlankProject() {
+    stopPlayback(true);
+    for (const tr of state.tracks) destroyTrackAudioNode(tr.id);
+    state.groups = [];
+    state.tracks = [];
+    state.selectedClipId = null;
+    state.driveFileId = null;
+    state.masterFx = defaultTrackFx();
+    if (masterCoreFxChain) applyCoreFxParams(masterCoreFxChain, state.masterFx, state.bpm);
+    updateMasterFxButton();
+    state.useWorklet = workletLoaded;
+    updateEngineBadge();
+    state.projectName = 'Untitled_Project';
+    document.getElementById('project-name-badge').textContent = state.projectName;
+    setBpm(120);
+    setProjectKey(9);
+    state.loopEnabled = true;
+    state.loopStartBeat = 0;
+    state.loopEndBeat = 32;
+    document.getElementById('btn-loop').classList.add('loop-on');
+    updateTotalBars();
+    clearHistory();
+    updateEmptyState();
+    updateClipInspector();
+    renderTrackHeaders();
+    resizeTimelineCanvas();
+    zoomToComfortableView();
+  }
+
   async function loadDemoSong() {
     stopPlayback(true);
     await ensureDemoLoopsRegistered();
@@ -10838,17 +10867,7 @@
 
   document.getElementById('act-new-project').addEventListener('click', () => {
     closeAllPopovers();
-    stopPlayback(true);
-    for (const tr of state.tracks) destroyTrackAudioNode(tr.id);
-    state.groups = [];
-    state.tracks = []; state.selectedClipId = null; state.driveFileId = null;
-    state.masterFx = defaultTrackFx();
-    if (masterCoreFxChain) applyCoreFxParams(masterCoreFxChain, state.masterFx, state.bpm);
-    updateMasterFxButton();
-    state.projectName = 'Untitled_Project';
-    document.getElementById('project-name-badge').textContent = state.projectName;
-    clearHistory();
-    updateEmptyState(); updateClipInspector(); renderTrackHeaders(); resizeTimelineCanvas(); zoomToComfortableView();
+    initBlankProject();
   });
   document.getElementById('act-load-demo').addEventListener('click', () => { closeAllPopovers(); loadDemoSong(); });
   document.getElementById('btn-empty-demo').addEventListener('click', loadDemoSong);
@@ -11308,10 +11327,20 @@
     updateHistoryButtons();
     resizeTimelineCanvas();
     await ensureAudioEngine();
-    await loadDemoSong();
+    await ensureDemoLoopsRegistered();
+    initBlankProject();
     restoreSavedFoldersOnStartup();
     await detectServerLibraries();
-    detectStaticStarterPack();
+    await detectStaticStarterPack();
+    const firstSrv = state.serverAvailable && state.serverRoots.find(r => r.exists);
+    if (firstSrv) {
+      await openServerFolder(firstSrv.id, '', firstSrv.name);
+    } else if (state.staticPack && state.staticPack.folders && state.staticPack.folders.length > 0) {
+      openStaticFolder('__all__', state.staticPack.name);
+    } else {
+      renderFolderTree();
+      renderExplorerTable();
+    }
     updateLcd();
     updateClipInspector();
     requestAnimationFrame(tick);
