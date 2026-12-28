@@ -359,7 +359,8 @@
     display: flex; align-items: center; gap: 3px;
     background: var(--bg-subbar);
   }
-  #tempo-slider { width: 52px; height: 18px; flex-shrink: 0; }
+  #tempo-slider { flex: 1 1 52px; min-width: 28px; max-width: 150px; height: 18px; }
+  #acid-tempo-cell.tempo-narrow #tempo-slider { display: none; }
   #tempo-slider::-webkit-slider-thumb { width: 10px; height: 18px; }
   #tempo-slider::-moz-range-thumb { width: 10px; height: 18px; }
   .acid-mini-step {
@@ -605,6 +606,26 @@
     display: flex; flex-direction: column;
     background: var(--bg-panel); border-right: 1px solid var(--border);
     z-index: 10;
+  }
+  #track-v-splitter,
+  #transport-v-splitter {
+    width: 6px; margin-left: -3px; margin-right: -3px; flex-shrink: 0;
+    position: relative; z-index: 28; cursor: ew-resize; touch-action: none;
+    background: transparent;
+  }
+  #transport-v-splitter { z-index: 38; }
+  #track-v-splitter::after,
+  #transport-v-splitter::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px;
+    background: transparent; transition: background 0.12s; pointer-events: none;
+  }
+  #track-v-splitter:hover::after,
+  #track-v-splitter.hovered::after,
+  #track-v-splitter.dragging::after,
+  #transport-v-splitter:hover::after,
+  #transport-v-splitter.hovered::after,
+  #transport-v-splitter.dragging::after {
+    background: var(--accent);
   }
   #track-col-head {
     height: var(--ruler-h); flex-shrink: 0; padding: 0 8px;
@@ -1624,7 +1645,8 @@
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
   }
   body.touch-compact #mixer-pane.drawer-open { transform: translateX(0); }
-  body.touch-compact #folder-tree, body.touch-compact #v-splitter { display: none; }
+  body.touch-compact #folder-tree, body.touch-compact #v-splitter,
+  body.touch-compact #track-v-splitter, body.touch-compact #transport-v-splitter { display: none; }
   body.touch-compact #folder-select-mobile { display: inline-block; }
 
   @media (max-width: 900px) {
@@ -1653,7 +1675,7 @@
       position: fixed; left: 0; right: 0; bottom: 0; height: 52dvh; max-height: 75dvh;
       border-top: 2px solid var(--accent); box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.45);
     }
-    #h-splitter { display: none; }
+    #h-splitter, #track-v-splitter, #transport-v-splitter { display: none; }
   }
 </style>
 </head>
@@ -1797,6 +1819,8 @@
       <div id="track-col-foot"></div>
     </aside>
 
+    <div id="track-v-splitter" title="Drag to resize track headers (double-click to reset)"></div>
+
     <div id="timeline-shell">
       <main id="timeline-scroll">
         <div id="timeline-spacer">
@@ -1868,6 +1892,7 @@
         <div class="popover-menu up right" id="menu-key"></div>
       </div>
     </div>
+    <div id="transport-v-splitter" title="Drag to resize track headers (double-click to reset)"></div>
     <div id="acid-transport-cell">
       <div class="acid-trans-btns">
         <button class="acid-tbtn" id="btn-loop" title="Loop Cycle (L)">
@@ -12938,6 +12963,57 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     vSpl.addEventListener('pointermove', mv); vSpl.addEventListener('pointerup', up);
   });
 
+  // Track Header / Tempo Column Vertical Splitters (continuous divider across workspace & transport)
+  const TRACK_W_DEFAULT = 248;
+  const TRACK_W_MIN = 190;
+  const TRACK_W_MAX = 560;
+  const trackVSpl = document.getElementById('track-v-splitter');
+  const transportVSpl = document.getElementById('transport-v-splitter');
+  const trackColSplitters = [trackVSpl, transportVSpl].filter(Boolean);
+
+  function applyTrackColWidth(rawW, persist) {
+    if (window.innerWidth <= 640 || document.body.classList.contains('touch-compact')) return;
+    const maxW = Math.max(TRACK_W_MIN, Math.min(TRACK_W_MAX, Math.floor(window.innerWidth * 0.52)));
+    const w = Math.round(Math.max(TRACK_W_MIN, Math.min(maxW, rawW)));
+    document.documentElement.style.setProperty('--track-w', w + 'px');
+    const tempoCell = document.getElementById('acid-tempo-cell');
+    if (tempoCell) tempoCell.classList.toggle('tempo-narrow', w < 228);
+    if (persist) safeStorageSet('mixlab_track_w', String(w));
+    resizeTimelineCanvas();
+  }
+
+  trackColSplitters.forEach((spl) => {
+    spl.addEventListener('pointerenter', () => trackColSplitters.forEach(s => s.classList.add('hovered')));
+    spl.addEventListener('pointerleave', () => trackColSplitters.forEach(s => s.classList.remove('hovered')));
+    spl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      spl.setPointerCapture(e.pointerId);
+      const trackCol = document.getElementById('track-col');
+      const startX = e.clientX;
+      const startW = trackCol ? trackCol.offsetWidth : TRACK_W_DEFAULT;
+      trackColSplitters.forEach(s => s.classList.add('dragging'));
+      document.body.style.cursor = 'ew-resize';
+      document.body.style.userSelect = 'none';
+      const mv = (ev) => applyTrackColWidth(startW + (ev.clientX - startX), false);
+      const up = () => {
+        spl.removeEventListener('pointermove', mv);
+        spl.removeEventListener('pointerup', up);
+        spl.removeEventListener('pointercancel', up);
+        trackColSplitters.forEach(s => s.classList.remove('dragging'));
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        if (trackCol) safeStorageSet('mixlab_track_w', String(trackCol.offsetWidth));
+      };
+      spl.addEventListener('pointermove', mv);
+      spl.addEventListener('pointerup', up);
+      spl.addEventListener('pointercancel', up);
+    });
+    spl.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      applyTrackColWidth(TRACK_W_DEFAULT, true);
+    });
+  });
+
   // Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
     const tgt = e.target;
@@ -13030,7 +13106,13 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
 
   // Automatic iOS/Android first-tap AudioContext unlock
   window.addEventListener('pointerdown', () => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }, { passive: true });
-  window.addEventListener('resize', resizeTimelineCanvas);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 640) {
+      const cur = parseInt(safeStorageGet('mixlab_track_w', ''), 10);
+      if (isFinite(cur)) applyTrackColWidth(cur, false);
+    }
+    resizeTimelineCanvas();
+  });
 
   // Flush autosave on tab hide / close, and warn before accidental F5 / close
   document.addEventListener('visibilitychange', () => {
@@ -13068,6 +13150,8 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
   window.onload = async () => {
     applyTheme(state.theme);
     applyExplorerView(state.explorerView, true);
+    const savedTrackW = parseInt(safeStorageGet('mixlab_track_w', ''), 10);
+    if (isFinite(savedTrackW) && window.innerWidth > 640) applyTrackColWidth(savedTrackW, false);
     buildKeySnapMenus();
     const isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
     setTool(isTouch ? 'select' : 'paint');
