@@ -7082,78 +7082,78 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
   }
 
   /* ==================== TIMELINE POINTER INTERACTIONS ==================== */
-  // Authentic Sony ACID event-edge trim & loop-extend SVG cursors (24x24, hotspot 12 12)
+  // Authentic Sony ACID event-edge trim & loop-extend SVG cursors (18x18, hotspot 9 9)
   const CURSOR_ACID_RIGHT = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">' +
       '<path d="M10 3h5v18h-5v-2.5h2.5v-13H10V3z" fill="#111827" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>' +
       '<path d="M2 12l4.5-3.8v2.3h11V8.2L22 12l-4.5 3.8v-2.3h-11v2.3L2 12z" fill="#111827" stroke="#ffffff" stroke-width="1.3" stroke-linejoin="round"/>' +
     '</svg>'
-  ) + '") 12 12, ew-resize';
+  ) + '") 9 9, ew-resize';
 
   const CURSOR_ACID_LEFT = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">' +
       '<path d="M14 3H9v18h5v-2.5h-2.5v-13H14V3z" fill="#111827" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>' +
       '<path d="M2 12l4.5-3.8v2.3h11V8.2L22 12l-4.5 3.8v-2.3h-11v2.3L2 12z" fill="#111827" stroke="#ffffff" stroke-width="1.3" stroke-linejoin="round"/>' +
     '</svg>'
-  ) + '") 12 12, ew-resize';
+  ) + '") 9 9, ew-resize';
 
   const CURSOR_ACID_FADE_IN = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">' +
       '<path d="M5 17Q8 8 19 6" fill="none" stroke="#111827" stroke-width="3.6" stroke-linecap="round"/>' +
       '<path d="M5 17Q8 8 19 6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>' +
       '<path d="M2 19l3.5-3v2h13v-2l3.5 3-3.5 3v-2h-13v2L2 19z" fill="#111827" stroke="#ffffff" stroke-width="1.0" stroke-linejoin="round"/>' +
     '</svg>'
-  ) + '") 12 12, ew-resize';
+  ) + '") 9 9, ew-resize';
 
   const CURSOR_ACID_FADE_OUT = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">' +
       '<path d="M5 6Q16 8 19 17" fill="none" stroke="#111827" stroke-width="3.6" stroke-linecap="round"/>' +
       '<path d="M5 6Q16 8 19 17" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>' +
       '<path d="M2 19l3.5-3v2h13v-2l3.5 3-3.5 3v-2h-13v2L2 19z" fill="#111827" stroke="#ffffff" stroke-width="1.0" stroke-linejoin="round"/>' +
     '</svg>'
-  ) + '") 12 12, ew-resize';
+  ) + '") 9 9, ew-resize';
 
-  // Authentic Sony ACID Select Arrow cursor (24x24 monochrome, tip hotspot 5 3)
+  // Authentic Sony ACID Select Arrow cursor (compact native-sized 16x18, tip hotspot 2 1)
   const CURSOR_ACID_ARROW = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
-      '<path d="M5 3l14 9-7 2-3 7-4-18z" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>' +
-      '<path d="M5 3l14 9-7 2-3 7-4-18z" fill="#111827" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="18" viewBox="0 0 16 18">' +
+      '<path d="M2 1.5L12.2 10.6l-4.6.4-2.2 4.6L2 1.5z" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M2 1.5L12.2 10.6l-4.6.4-2.2 4.6L2 1.5z" fill="#111827" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>' +
     '</svg>'
-  ) + '") 5 3, default';
+  ) + '") 2 1, default';
 
-  // Copy Arrow cursor with + badge for Alt+Drag / Ctrl+Drag clip duplication (hotspot 5 3)
+  // Copy Arrow cursor with compact + badge for Alt+Drag / Ctrl+Drag clip duplication (18x20, hotspot 2 1)
   const CURSOR_ACID_ARROW_COPY = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
-      '<path d="M5 3l12 7.8-6 1.7-2.6 6L5 3z" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>' +
-      '<path d="M5 3l12 7.8-6 1.7-2.6 6L5 3z" fill="#111827" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>' +
-      '<rect x="13" y="13" width="9" height="9" rx="1.5" fill="#ffffff" stroke="#111827" stroke-width="1.2"/>' +
-      '<path d="M17.5 15v5M15 17.5h5" stroke="#111827" stroke-width="1.7" stroke-linecap="round"/>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="20" viewBox="0 0 18 20">' +
+      '<path d="M2 1.5L12.2 10.6l-4.6.4-2.2 4.6L2 1.5z" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M2 1.5L12.2 10.6l-4.6.4-2.2 4.6L2 1.5z" fill="#111827" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>' +
+      '<rect x="10" y="12" width="7" height="7" rx="1.2" fill="#ffffff" stroke="#111827" stroke-width="1.0"/>' +
+      '<path d="M13.5 13.5v4M11.5 15.5h4" stroke="#111827" stroke-width="1.3" stroke-linecap="round"/>' +
     '</svg>'
-  ) + '") 5 3, copy';
+  ) + '") 2 1, copy';
 
   let lastCanvasPointer = null;
 
-  // Authentic Sony ACID Draw/Pencil cursor (24x24 monochrome, graphite tip hotspot 3 21)
+  // Authentic Sony ACID Draw/Pencil cursor (compact 16x16, graphite tip hotspot 2 14)
   const CURSOR_ACID_PENCIL = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
-      '<path d="M3 21l1.8-5.6L16.8 3.4a2.4 2.4 0 0 1 3.4 3.4L8.2 18.8L3 21z" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round"/>' +
-      '<path d="M3 21l1.8-5.6L16.8 3.4a2.4 2.4 0 0 1 3.4 3.4L8.2 18.8L3 21z" fill="#111827" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">' +
+      '<path d="M3 21l1.8-5.6L16.8 3.4a2.4 2.4 0 0 1 3.4 3.4L8.2 18.8L3 21z" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M3 21l1.8-5.6L16.8 3.4a2.4 2.4 0 0 1 3.4 3.4L8.2 18.8L3 21z" fill="#111827" stroke="#ffffff" stroke-width="1.0" stroke-linejoin="round"/>' +
       '<path d="M4.8 15.4l3.4 3.4-2.8 1-1.6-1.6 1-2.8z" fill="#f3f4f6"/>' +
       '<path d="M3 21l1-2.8 1.8 1.8L3 21z" fill="#111827"/>' +
-      '<path d="M14.8 5.4l3.4 3.4" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M14.8 5.4l3.4 3.4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>' +
     '</svg>'
-  ) + '") 3 21, crosshair';
+  ) + '") 2 14, crosshair';
 
-  // Authentic Eraser cursor (24x24 monochrome, hotspot 5 19)
+  // Authentic Eraser cursor (compact 16x16, hotspot 3 13)
   const CURSOR_ACID_ERASE = 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
-      '<path d="M4 15.5l9.5-9.5a1.5 1.5 0 0 1 2.1 0l3.4 3.4a1.5 1.5 0 0 1 0 2.1L10.5 20H6l-2-2a1.8 1.8 0 0 1 0-2.5z" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>' +
-      '<path d="M4 15.5l9.5-9.5a1.5 1.5 0 0 1 2.1 0l3.4 3.4a1.5 1.5 0 0 1 0 2.1L10.5 20H6l-2-2a1.8 1.8 0 0 1 0-2.5z" fill="#111827" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">' +
+      '<path d="M4 15.5l9.5-9.5a1.5 1.5 0 0 1 2.1 0l3.4 3.4a1.5 1.5 0 0 1 0 2.1L10.5 20H6l-2-2a1.8 1.8 0 0 1 0-2.5z" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M4 15.5l9.5-9.5a1.5 1.5 0 0 1 2.1 0l3.4 3.4a1.5 1.5 0 0 1 0 2.1L10.5 20H6l-2-2a1.8 1.8 0 0 1 0-2.5z" fill="#111827" stroke="#ffffff" stroke-width="1.0" stroke-linejoin="round"/>' +
       '<path d="M8.5 11l5.5 5.5-3.5 3.5H6l-2-2a1.8 1.8 0 0 1 0-2.5L8.5 11z" fill="#e5e7eb" stroke="#111827" stroke-width="1.1" stroke-linejoin="round"/>' +
-      '<path d="M10.5 20h9.5" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M10.5 20h9.5" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>' +
       '<path d="M10.5 20h9.5" stroke="#ffffff" stroke-width="1.0" stroke-linecap="round"/>' +
     '</svg>'
-  ) + '") 5 19, not-allowed';
+  ) + '") 3 13, not-allowed';
 
   let dragOp = null;
   let hoveredEdge = null;
