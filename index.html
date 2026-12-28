@@ -1246,6 +1246,76 @@
   .type-lbl.folder-lbl { color: #d6a93f; }
   .key-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
 
+  /* Explorer View Switch: ACID/Windows multi-column List (default) vs Details table */
+  #file-table-wrap.view-list #explorer-table { display: none; }
+  #file-table-wrap.view-details #explorer-list { display: none; }
+  #file-table-wrap.view-list #file-table-scroll {
+    overflow-x: auto; overflow-y: hidden; touch-action: pan-x;
+  }
+  #explorer-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(auto-fill, 23px);
+    grid-auto-columns: 224px;
+    align-content: start;
+    column-gap: 6px;
+    row-gap: 1px;
+    height: 100%;
+    width: max-content;
+    min-width: 100%;
+    padding: 5px 8px;
+    box-sizing: border-box;
+  }
+  #explorer-list.is-empty {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; color: var(--text-muted); font-size: 11px; padding: 18px 12px;
+  }
+  .exp-list-item {
+    height: 23px; padding: 0 5px; border-radius: 3px;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; color: var(--text-primary);
+    cursor: pointer; user-select: none; overflow: hidden;
+    border-left: 2px solid transparent; box-sizing: border-box;
+  }
+  .exp-list-item:hover { background: rgba(128, 134, 148, 0.12); }
+  .exp-list-item.selected { background: var(--accent-soft); }
+  .exp-list-item.auditioning { border-left-color: var(--play-green); color: var(--play-green); }
+  .exp-list-item.file-loading { opacity: 0.6; }
+  .exp-list-item.up-item { color: var(--text-secondary); }
+  .exp-list-ico {
+    width: 16px; height: 16px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 3px;
+  }
+  .exp-list-ico.folder { color: #e2b340; }
+  .exp-list-ico.up { color: var(--text-secondary); }
+  .exp-list-ico.loop { color: var(--play-green); opacity: 0.85; }
+  .exp-list-ico.oneshot { color: var(--cycle-gold); opacity: 0.9; }
+  .exp-list-name {
+    flex: 1; min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
+  }
+  .exp-list-meta {
+    font-family: var(--font-mono); font-size: 9.5px;
+    color: var(--text-muted); flex-shrink: 0;
+  }
+  .exp-list-add {
+    width: 18px; height: 18px; border-radius: 3px; padding: 0;
+    display: none; align-items: center; justify-content: center; flex-shrink: 0;
+    background: transparent; border: 1px solid transparent;
+    color: var(--text-primary); cursor: pointer;
+  }
+  .exp-list-add:hover { background: var(--accent); color: #ffffff; }
+  .exp-list-item:hover .exp-list-add,
+  .exp-list-item.selected .exp-list-add { display: inline-flex; }
+  .exp-list-item:hover .exp-list-meta.hide-on-hover,
+  .exp-list-item.selected .exp-list-meta.hide-on-hover { display: none; }
+  .exp-list-note {
+    height: 23px; padding: 0 6px; display: flex; align-items: center;
+    font-size: 10px; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
   /* ==================== MODALS & TOAST ==================== */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.56);
@@ -1855,6 +1925,11 @@
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           <span>Sync</span>
         </button>
+        <button class="daw-btn compact" id="btn-exp-view" title="Change Explorer View (List / Details)">
+          <span id="exp-view-ico" style="display:inline-flex;align-items:center;"></span>
+          <span>View</span>
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
         <div class="search-wrap">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
           <input type="text" id="exp-search" placeholder="Search loops…">
@@ -1864,7 +1939,7 @@
     <div id="explorer-body">
       <div id="folder-tree"></div>
       <div id="v-splitter"></div>
-      <div id="file-table-wrap">
+      <div id="file-table-wrap" class="view-list">
         <div id="exp-pathbar">
           <button id="btn-exp-up" title="Up one folder" disabled>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
@@ -1872,7 +1947,7 @@
           <div id="exp-breadcrumbs" style="display:flex;align-items:center;gap:2px;min-width:0;"></div>
         </div>
         <div id="file-table-scroll">
-          <table class="exp-table">
+          <table class="exp-table" id="explorer-table">
             <thead>
               <tr>
                 <th style="width:36px;"></th>
@@ -1885,6 +1960,7 @@
             </thead>
             <tbody id="explorer-tbody"></tbody>
           </table>
+          <div id="explorer-list" class="exp-list"></div>
         </div>
       </div>
     </div>
@@ -2208,6 +2284,22 @@
 
 <!-- ACID Fade Type Context Menu -->
 <div id="menu-fade-curve" role="menu"></div>
+<div class="popover-menu" id="menu-exp-view" style="position:fixed;min-width:190px;">
+  <button class="pop-item" data-exp-view="list">
+    <span style="display:inline-flex;align-items:center;gap:7px;">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h5M4 12h5M4 18h5M13 6h7M13 12h7M13 18h7"/></svg>
+      <span>List</span>
+    </span>
+    <span class="pop-kbd" data-view-check="list">✓</span>
+  </button>
+  <button class="pop-item" data-exp-view="details">
+    <span style="display:inline-flex;align-items:center;gap:7px;">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Details</span>
+    </span>
+    <span class="pop-kbd" data-view-check="details"></span>
+  </button>
+</div>
 
 <div id="knob-tip"></div>
 <div id="toast"></div>
@@ -2244,6 +2336,7 @@
 
   const state = {
     theme: safeStorageGet('mixlab_theme', 'dark'),
+    explorerView: safeStorageGet('mixlab_exp_view', 'list') === 'details' ? 'details' : 'list',
     projectName: 'MixLab_Demo_Song',
     bpm: 120,
     projectKey: 9, // A
@@ -5503,6 +5596,14 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     return entry;
   }
 
+  function getExplorerFileEls(fileId) {
+    const out = [];
+    document.querySelectorAll('#explorer-tbody tr[data-file-id], #explorer-list .exp-list-item[data-file-id]').forEach(el => {
+      if (el.dataset.fileId === fileId) out.push(el);
+    });
+    return out;
+  }
+
   function stopAudition() {
     auditionSeq += 1;
     if (previewSource) {
@@ -5512,7 +5613,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       try { old.stop(); } catch (e) {}
     }
     state.previewingFileId = null;
-    document.querySelectorAll('#explorer-tbody tr.auditioning').forEach(r => r.classList.remove('auditioning'));
+    document.querySelectorAll('#explorer-tbody tr.auditioning, #explorer-list .exp-list-item.auditioning').forEach(r => r.classList.remove('auditioning'));
   }
 
   function computePeaksAndRms(audioBuffer, numBins) {
@@ -5543,8 +5644,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     if (file.audioBuffer) return file;
     if (file._loadPromise) return file._loadPromise;
     file._loadPromise = (async () => {
-      const row = document.querySelector('#explorer-tbody tr[data-file-id="' + file.id + '"]');
-      if (row) row.classList.add('file-loading');
+      getExplorerFileEls(file.id).forEach(el => el.classList.add('file-loading'));
       try {
         await ensureAudioEngine();
         let ab = null;
@@ -5580,8 +5680,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
         return null;
       } finally {
         file._loadPromise = null;
-        const rNow = document.querySelector('#explorer-tbody tr[data-file-id="' + file.id + '"]');
-        if (rNow) rNow.classList.remove('file-loading');
+        getExplorerFileEls(file.id).forEach(el => el.classList.remove('file-loading'));
       }
     })();
     return file._loadPromise;
@@ -5667,14 +5766,13 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       if (previewSource === src) {
         previewSource = null;
         state.previewingFileId = null;
-        document.querySelectorAll('#explorer-tbody tr.auditioning').forEach(r => r.classList.remove('auditioning'));
+        document.querySelectorAll('#explorer-tbody tr.auditioning, #explorer-list .exp-list-item.auditioning').forEach(r => r.classList.remove('auditioning'));
       }
     };
     src.start();
     previewSource = src;
     state.previewingFileId = loaded.id;
-    const row = document.querySelector('#explorer-tbody tr[data-file-id="' + loaded.id + '"]');
-    if (row) row.classList.add('auditioning');
+    getExplorerFileEls(loaded.id).forEach(el => el.classList.add('auditioning'));
   }
 
   function addTrackForFile(file) {
@@ -8892,7 +8990,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     renderFolderTree();
     renderExplorerTable();
     const sc = document.getElementById('file-table-scroll');
-    if (sc) sc.scrollTop = 0;
+    if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
     await loadServerFolder(rootId, cleanRel, false);
     const actEl = document.querySelector('#folder-tree .folder-item.active');
     if (actEl && actEl.scrollIntoView) actEl.scrollIntoView({ block: 'nearest' });
@@ -8914,7 +9012,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     renderFolderTree();
     renderExplorerTable();
     const sc = document.getElementById('file-table-scroll');
-    if (sc) sc.scrollTop = 0;
+    if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
   }
 
   function renderExplorerPathbar() {
@@ -8976,12 +9074,78 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     }
   }
 
+  const ICON_VIEW_LIST = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h5M4 12h5M4 18h5M13 6h7M13 12h7M13 18h7"/></svg>';
+  const ICON_VIEW_DETAILS = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  const ICON_EXP_UP = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>';
+  const ICON_EXP_FOLDER = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  const ICON_AUDIO_LOOP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  const ICON_AUDIO_ONESHOT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 3.5 12 3-9 2 3h6"/></svg>';
+
+  function applyExplorerView(viewMode, skipRender) {
+    const mode = viewMode === 'details' ? 'details' : 'list';
+    state.explorerView = mode;
+    safeStorageSet('mixlab_exp_view', mode);
+    const wrap = document.getElementById('file-table-wrap');
+    if (wrap) {
+      wrap.classList.toggle('view-list', mode === 'list');
+      wrap.classList.toggle('view-details', mode === 'details');
+    }
+    const ico = document.getElementById('exp-view-ico');
+    if (ico) ico.innerHTML = mode === 'list' ? ICON_VIEW_LIST : ICON_VIEW_DETAILS;
+    const chkList = document.querySelector('[data-view-check="list"]');
+    const chkDet = document.querySelector('[data-view-check="details"]');
+    if (chkList) chkList.textContent = mode === 'list' ? '✓' : '';
+    if (chkDet) chkDet.textContent = mode === 'details' ? '✓' : '';
+    const sc = document.getElementById('file-table-scroll');
+    if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
+    if (!skipRender) renderExplorerTable();
+  }
+
+  (() => {
+    const viewBtn = document.getElementById('btn-exp-view');
+    const viewMenu = document.getElementById('menu-exp-view');
+    if (viewBtn && viewMenu) {
+      viewBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !viewMenu.classList.contains('open');
+        closeAllPopovers();
+        if (!willOpen) return;
+        viewMenu.classList.add('open');
+        const br = viewBtn.getBoundingClientRect();
+        const mw = viewMenu.offsetWidth || 190;
+        const mh = viewMenu.offsetHeight || 72;
+        let left = Math.min(Math.max(6, br.right - mw), window.innerWidth - mw - 6);
+        let top = br.bottom + 5;
+        if (top + mh > window.innerHeight - 6) {
+          top = Math.max(6, br.top - mh - 5);
+        }
+        viewMenu.style.left = left + 'px';
+        viewMenu.style.top = top + 'px';
+      });
+      viewMenu.querySelectorAll('[data-exp-view]').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyExplorerView(item.dataset.expView);
+          closeAllPopovers();
+        });
+      });
+    }
+    const sc = document.getElementById('file-table-scroll');
+    if (sc) {
+      sc.addEventListener('wheel', (e) => {
+        if (state.explorerView !== 'list') return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && sc.scrollWidth > sc.clientWidth) {
+          e.preventDefault();
+          sc.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    }
+  })();
+
   function makeExplorerFolderRow(opts) {
     const tr = document.createElement('tr');
     tr.className = 'exp-folder-row' + (opts.isUp ? ' up-row' : '') + (opts.selected ? ' selected' : '');
-    const iconSvg = opts.isUp
-      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>'
-      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    const iconSvg = opts.isUp ? ICON_EXP_UP : ICON_EXP_FOLDER;
     const hintHtml = opts.hint ? ('<span class="exp-folder-hint">' + String(opts.hint).replace(/[<>&"]/g, '') + '</span>') : '';
     const subHtml = opts.badge ? ('<span class="type-lbl folder-lbl">' + opts.badge + '</span>') : '<span class="type-lbl folder-lbl">Folder</span>';
     tr.innerHTML =
@@ -9005,17 +9169,131 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
     return tr;
   }
 
+  function makeExplorerListFolderItem(opts, container) {
+    const el = document.createElement('div');
+    el.className = 'exp-list-item' + (opts.isUp ? ' up-item' : ' folder-item-row') + (opts.selected ? ' selected' : '');
+    el.title = opts.isUp ? (opts.hint || 'Up one folder') : (opts.name + (opts.hint ? ' — ' + opts.hint : ''));
+    const ico = document.createElement('span');
+    ico.className = 'exp-list-ico ' + (opts.isUp ? 'up' : 'folder');
+    ico.innerHTML = opts.isUp ? ICON_EXP_UP : ICON_EXP_FOLDER;
+    ico.title = opts.isUp ? 'Up one folder' : 'Open folder';
+    ico.addEventListener('click', (e) => {
+      e.stopPropagation();
+      opts.onOpen();
+    });
+    const nameEl = document.createElement('span');
+    nameEl.className = 'exp-list-name';
+    nameEl.textContent = opts.name;
+    el.appendChild(ico);
+    el.appendChild(nameEl);
+    if (opts.isUp) {
+      const tag = document.createElement('span');
+      tag.className = 'exp-list-meta';
+      tag.textContent = 'Up';
+      el.appendChild(tag);
+    }
+    el.addEventListener('click', () => {
+      if (opts.onSelect) opts.onSelect(el, container);
+    });
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      opts.onOpen();
+    });
+    return el;
+  }
+
+  function makeExplorerListFileItem(file, isSearchMode, container) {
+    const isOneShot = file.acid && file.acid.type === 'oneshot';
+    const bpmVal = file.acid && isFinite(file.acid.bpm) ? Math.round(file.acid.bpm) : 120;
+    const beatsVal = file.acid && file.acid.beats ? file.acid.beats : 4;
+    const rootVal = file.acid && file.acid.rootNote >= 0 ? file.acid.rootNote : -1;
+    const el = document.createElement('div');
+    el.className = 'exp-list-item file-item';
+    el.dataset.fileId = file.id;
+    if (state.selectedFileId === file.id) el.classList.add('selected');
+    if (state.previewingFileId === file.id) el.classList.add('auditioning');
+    el.draggable = true;
+    const tipParts = [file.name, isOneShot ? '1-Shot' : 'Loop', bpmVal + ' BPM', beatsVal + ' beats'];
+    if (rootVal >= 0) tipParts.push(NOTE_NAMES[rootVal]);
+    if (isSearchMode && file._searchFolder) tipParts.push(file._searchFolder);
+    el.title = tipParts.join(' • ');
+
+    const ico = document.createElement('span');
+    ico.className = 'exp-list-ico ' + (isOneShot ? 'oneshot' : 'loop');
+    ico.innerHTML = isOneShot ? ICON_AUDIO_ONESHOT : ICON_AUDIO_LOOP;
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'exp-list-name';
+    nameEl.textContent = file.name;
+
+    const meta = document.createElement('span');
+    meta.className = 'exp-list-meta hide-on-hover';
+    meta.textContent = isOneShot ? '1-S' : String(bpmVal);
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'exp-list-add';
+    addBtn.dataset.add = '1';
+    addBtn.title = 'Add to Timeline';
+    addBtn.innerHTML = ICON_PLUS;
+    addBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      addLoopAtPlayhead(file);
+    });
+
+    el.appendChild(ico);
+    el.appendChild(nameEl);
+    el.appendChild(meta);
+    el.appendChild(addBtn);
+
+    el.addEventListener('click', () => {
+      state.selectedFileId = file.id;
+      state.selectedFolderRow = null;
+      container.querySelectorAll('.exp-list-item.selected').forEach(r => r.classList.remove('selected'));
+      el.classList.add('selected');
+      if (state.autoPreview) auditionFile(file);
+    });
+    el.addEventListener('dblclick', (e) => {
+      if (e.target.closest('[data-add="1"]')) return;
+      e.stopPropagation();
+      addEmptyTrackForFile(file);
+    });
+    el.addEventListener('dragstart', (e) => {
+      stopAudition();
+      draggingExplorerFileId = file.id;
+      e.dataTransfer.setData('text/x-mixlab-file', file.id);
+      e.dataTransfer.setData('text/plain', file.id);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+    el.addEventListener('dragend', () => {
+      draggingExplorerFileId = null;
+      dropPreview = null;
+      trackHeadersList.classList.remove('drop-target');
+      drawTimeline();
+    });
+    return el;
+  }
+
   function renderExplorerTable() {
     const tbody = document.getElementById('explorer-tbody');
+    const listEl = document.getElementById('explorer-list');
+    const isListView = state.explorerView !== 'details';
     const qRaw = document.getElementById('exp-search').value.trim();
     const q = qRaw.toLowerCase();
     tbody.innerHTML = '';
+    if (listEl) {
+      listEl.innerHTML = '';
+      listEl.classList.remove('is-empty');
+    }
     renderExplorerPathbar();
 
     const active = state.activeBrowserNode || { kind: 'virtual', folder: state.selectedFolder };
     let rows = [];
-    let folderRows = [];
+    let folderItems = [];
+    let upItem = null;
     let isSearchMode = false;
+    let statusMsg = null;
+    let indexingNote = null;
 
     if (active.kind === 'server') {
       if (q.length >= 2 && state.serverSearchResults) {
@@ -9024,75 +9302,66 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       } else {
         const cached = state.dirCache.get(dirKey(active.rootId, active.relPath));
         if (!cached || cached.loading) {
-          tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">Loading folder…</td></tr>';
-          return;
-        }
-        if (cached.error) {
-          tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">' + cached.error + '</td></tr>';
-          return;
-        }
-        const allSubfolders = Array.isArray(cached.folders) ? cached.folders : [];
-        folderRows = q ? allSubfolders.filter(f => f.name.toLowerCase().includes(q)) : allSubfolders;
-        rows = q ? cached.files.filter(f => f.name.toLowerCase().includes(q)) : cached.files;
+          statusMsg = 'Loading folder…';
+        } else if (cached.error) {
+          statusMsg = cached.error;
+        } else {
+          const allSubfolders = Array.isArray(cached.folders) ? cached.folders : [];
+          const filteredSubs = q ? allSubfolders.filter(f => f.name.toLowerCase().includes(q)) : allSubfolders;
+          rows = q ? cached.files.filter(f => f.name.toLowerCase().includes(q)) : cached.files;
 
-        // Parent ".." row when inside any subfolder
-        if (!q && active.relPath) {
-          const parts = active.relPath.split('/').filter(Boolean);
-          const rootObj = state.serverRoots.find(r => r.id === active.rootId);
-          const rootName = rootObj ? rootObj.name : active.rootId;
-          const parentParts = parts.slice(0, -1);
-          const parentRel = parentParts.join('/');
-          const parentLbl = parentParts.length ? parentParts[parentParts.length - 1] : rootName;
-          tbody.appendChild(makeExplorerFolderRow({
-            name: '..',
-            hint: 'Up to ' + parentLbl,
-            isUp: true,
-            badge: 'Up',
-            selected: false,
-            onSelect: () => {
-              state.selectedFileId = null;
-              state.selectedFolderRow = '__up__';
-              tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
-            },
-            onOpen: () => openServerFolder(active.rootId, parentRel, parentLbl)
-          }));
-        }
+          if (!q && active.relPath) {
+            const parts = active.relPath.split('/').filter(Boolean);
+            const rootObj = state.serverRoots.find(r => r.id === active.rootId);
+            const rootName = rootObj ? rootObj.name : active.rootId;
+            const parentParts = parts.slice(0, -1);
+            const parentRel = parentParts.join('/');
+            const parentLbl = parentParts.length ? parentParts[parentParts.length - 1] : rootName;
+            upItem = {
+              name: '..',
+              hint: 'Up to ' + parentLbl,
+              isUp: true,
+              badge: 'Up',
+              selected: false,
+              onSelect: () => {
+                state.selectedFileId = null;
+                state.selectedFolderRow = '__up__';
+                tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+                if (listEl) listEl.querySelectorAll('.exp-list-item.selected').forEach(r => r.classList.remove('selected'));
+              },
+              onOpen: () => openServerFolder(active.rootId, parentRel, parentLbl)
+            };
+          }
 
-        // Subfolder rows (Windows Explorer / ACID Pro style)
-        for (const sub of folderRows) {
-          tbody.appendChild(makeExplorerFolderRow({
-            name: sub.name,
-            hint: sub.hasSubdirs ? 'Double-click to browse' : '',
-            isUp: false,
-            badge: 'Folder',
-            selected: state.selectedFolderRow === sub.relPath,
-            onSelect: (trEl) => {
-              stopAudition();
-              state.selectedFileId = null;
-              state.selectedFolderRow = sub.relPath;
-              tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
-              trEl.classList.add('selected');
-            },
-            onOpen: () => openServerFolder(active.rootId, sub.relPath, sub.name)
-          }));
-        }
+          for (const sub of filteredSubs) {
+            folderItems.push({
+              name: sub.name,
+              hint: sub.hasSubdirs ? 'Double-click to browse' : '',
+              isUp: false,
+              badge: 'Folder',
+              selected: state.selectedFolderRow === sub.relPath,
+              onSelect: (el) => {
+                stopAudition();
+                state.selectedFileId = null;
+                state.selectedFolderRow = sub.relPath;
+                tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+                if (listEl) listEl.querySelectorAll('.exp-list-item.selected').forEach(r => r.classList.remove('selected'));
+                el.classList.add('selected');
+              },
+              onOpen: () => openServerFolder(active.rootId, sub.relPath, sub.name)
+            });
+          }
 
-        if (folderRows.length === 0 && rows.length === 0) {
-          const msg = q ? ('No matches for "' + qRaw.replace(/[<>&"]/g, '') + '"') : 'No audio files or subfolders in this folder';
-          const emptyTr = document.createElement('tr');
-          emptyTr.className = 'exp-status-row';
-          emptyTr.innerHTML = '<td colspan="6">' + msg + '</td>';
-          tbody.appendChild(emptyTr);
-          return;
+          if (folderItems.length === 0 && rows.length === 0) {
+            statusMsg = q ? ('No matches for "' + qRaw + '"') : 'No audio files or subfolders in this folder';
+          }
         }
       }
     } else if (active.kind === 'static') {
       const pack = state.staticPack;
       if (!pack) {
-        tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">Starter pack unavailable</td></tr>';
-        return;
-      }
-      if (q) {
+        statusMsg = 'Starter pack unavailable';
+      } else if (q) {
         isSearchMode = true;
         rows = pack.allFiles.filter(f =>
           f.name.toLowerCase().includes(q) ||
@@ -9100,42 +9369,37 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
         ).map(f => { f._searchFolder = f.staticFolderName || ''; return f; });
       } else if (active.folderId === '__all__') {
         for (const cat of pack.folders) {
-          tbody.appendChild(makeExplorerFolderRow({
+          folderItems.push({
             name: cat.name,
             hint: cat.files.length + ' loops',
             isUp: false,
             badge: 'Folder',
             selected: state.selectedFolderRow === ('static:' + cat.id),
-            onSelect: (trEl) => {
+            onSelect: (el) => {
               stopAudition();
               state.selectedFileId = null;
               state.selectedFolderRow = 'static:' + cat.id;
               tbody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
-              trEl.classList.add('selected');
+              if (listEl) listEl.querySelectorAll('.exp-list-item.selected').forEach(r => r.classList.remove('selected'));
+              el.classList.add('selected');
             },
             onOpen: () => openStaticFolder(cat.id, cat.name)
-          }));
+          });
         }
         isSearchMode = true;
         rows = pack.allFiles.map(f => { f._searchFolder = f.staticFolderName || ''; return f; });
       } else {
-        tbody.appendChild(makeExplorerFolderRow({
+        upItem = {
           name: '..',
           hint: 'Up to ' + (pack.name || 'Starter Loops (CC0)'),
           isUp: true,
           badge: 'Up',
           selected: false,
           onOpen: () => openStaticFolder('__all__', pack.name)
-        }));
+        };
         const cat = pack.folders.find(c => c.id === active.folderId);
         rows = cat ? cat.files : [];
-      }
-      if (!isSearchMode && rows.length === 0) {
-        const emptyTr = document.createElement('tr');
-        emptyTr.className = 'exp-status-row';
-        emptyTr.innerHTML = '<td colspan="6">No loops in this category</td>';
-        tbody.appendChild(emptyTr);
-        return;
+        if (rows.length === 0) statusMsg = 'No loops in this category';
       }
     } else {
       for (const file of state.files.values()) {
@@ -9146,16 +9410,57 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
       }
     }
 
-    if (isSearchMode && state.serverSearchMeta && state.serverSearchMeta.indexing) {
-      const inf = document.createElement('tr');
-      inf.className = 'exp-status-row';
-      inf.innerHTML = '<td colspan="6" style="padding:5px 10px !important;font-size:10px;">Indexing library… (' + state.serverSearchMeta.indexedCount + ' files scanned)</td>';
-      tbody.appendChild(inf);
+    if (!statusMsg && isSearchMode && state.serverSearchMeta && state.serverSearchMeta.indexing) {
+      indexingNote = 'Indexing library… (' + state.serverSearchMeta.indexedCount + ' files scanned)';
     }
 
-    if (isSearchMode && rows.length === 0) {
-      tbody.innerHTML = '<tr class="exp-status-row"><td colspan="6">No matches for "' + qRaw.replace(/[<>&"]/g, '') + '"</td></tr>';
+    if (!statusMsg && isSearchMode && rows.length === 0 && !indexingNote) {
+      statusMsg = 'No matches for "' + qRaw + '"';
+    }
+
+    if (isListView && listEl) {
+      if (statusMsg) {
+        listEl.classList.add('is-empty');
+        listEl.textContent = statusMsg;
+        return;
+      }
+      if (upItem) listEl.appendChild(makeExplorerListFolderItem(upItem, listEl));
+      for (const fItem of folderItems) {
+        listEl.appendChild(makeExplorerListFolderItem(fItem, listEl));
+      }
+      if (indexingNote) {
+        const note = document.createElement('div');
+        note.className = 'exp-list-note';
+        note.textContent = indexingNote;
+        listEl.appendChild(note);
+      }
+      for (const file of rows) {
+        listEl.appendChild(makeExplorerListFileItem(file, isSearchMode, listEl));
+      }
       return;
+    }
+
+    if (statusMsg) {
+      const emptyTr = document.createElement('tr');
+      emptyTr.className = 'exp-status-row';
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.textContent = statusMsg;
+      emptyTr.appendChild(td);
+      tbody.appendChild(emptyTr);
+      return;
+    }
+
+    if (upItem) tbody.appendChild(makeExplorerFolderRow(upItem));
+    for (const fItem of folderItems) {
+      tbody.appendChild(makeExplorerFolderRow(fItem));
+    }
+
+    if (indexingNote) {
+      const inf = document.createElement('tr');
+      inf.className = 'exp-status-row';
+      inf.innerHTML = '<td colspan="6" style="padding:5px 10px !important;font-size:10px;">' + indexingNote.replace(/[<>&"]/g, '') + '</td>';
+      tbody.appendChild(inf);
     }
 
     for (const file of rows) {
@@ -10633,7 +10938,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
   }
 
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAllModals));
-  document.addEventListener('click', (e) => { if (!e.target.closest('.pop-wrap')) closeAllPopovers(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.pop-wrap, #btn-exp-view, #menu-exp-view')) closeAllPopovers(); });
 
   /* ==================== BORIS FX / MAGIX coreFX SUITE UI & VISUALIZERS ==================== */
   let fxTargetTrack = null;
@@ -12707,7 +13012,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
 
   // Click anywhere outside Explorer rows & Mixer pane stops loop audition preview
   document.addEventListener('pointerdown', (e) => {
-    if ((previewSource || state.previewingFileId) && !e.target.closest('#explorer-tbody tr, #mixer-pane, #btn-sync-preview')) {
+    if ((previewSource || state.previewingFileId) && !e.target.closest('#explorer-tbody tr, #explorer-list .exp-list-item, #mixer-pane, #btn-sync-preview')) {
       stopAudition();
     }
   });
@@ -12751,6 +13056,7 @@ registerProcessor('mixlab-recorder-processor', MixLabRecorderProcessor);
   // Startup
   window.onload = async () => {
     applyTheme(state.theme);
+    applyExplorerView(state.explorerView, true);
     buildKeySnapMenus();
     const isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
     setTool(isTouch ? 'select' : 'paint');
