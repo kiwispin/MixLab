@@ -9,7 +9,7 @@
     --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
     --top-h: 36px;
-    --transport-h: 30px;
+    --transport-h: 44px;
     --track-w: 248px;
     --master-w: 120px;
     --ruler-h: 30px;
@@ -355,56 +355,63 @@
   #acid-tempo-cell {
     width: var(--track-w); flex-shrink: 0;
     border-right: 1px solid var(--border);
-    padding: 0 7px;
-    display: flex; align-items: center; gap: 4px;
+    padding: 0 8px;
+    display: flex; align-items: center; gap: 3px;
     background: var(--bg-subbar);
   }
-  #tempo-slider { width: 58px; flex-shrink: 0; }
+  #tempo-slider { width: 52px; height: 18px; flex-shrink: 0; }
+  #tempo-slider::-webkit-slider-thumb { width: 10px; height: 18px; }
+  #tempo-slider::-moz-range-thumb { width: 10px; height: 18px; }
   .acid-mini-step {
-    width: 14px; height: 18px; padding: 0;
-    border: 1px solid var(--border-subtle); border-radius: 2px;
+    width: 19px; height: 24px; padding: 0;
+    border: 1px solid var(--border-subtle); border-radius: 3px;
     background: var(--bg-btn); color: var(--text-secondary);
-    font-size: 10px; line-height: 1; cursor: pointer;
+    font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .acid-mini-step:hover { background: var(--bg-btn-hover); color: var(--text-primary); }
+  .acid-bpm-stack {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 30px; line-height: 1.05; flex-shrink: 0;
+  }
   #acid-tempo-cell #bpm-readout {
-    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
-    min-width: 26px; text-align: center; padding: 0 2px;
+    font-family: var(--font-mono); font-size: 13.5px; font-weight: 700;
+    min-width: 28px; text-align: center; padding: 0 2px; border-radius: 2px;
     color: var(--text-primary); cursor: ns-resize;
   }
   #acid-tempo-cell #bpm-readout:hover { background: var(--bg-well); }
   .acid-bpm-unit {
-    font-size: 8.5px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.03em; flex-shrink: 0;
+    font-size: 8.5px; font-weight: 700; color: var(--text-muted);
+    letter-spacing: 0.05em; line-height: 1; flex-shrink: 0;
   }
   #acid-tempo-cell #btn-tap {
-    height: 17px; padding: 0 4px; margin-left: 1px;
-    background: var(--bg-btn); border: 1px solid var(--border-strong); border-radius: 2px;
-    color: var(--text-secondary); font-family: var(--font-mono); font-size: 8px; font-weight: 700;
+    height: 24px; padding: 0 6px; margin-left: 1px;
+    background: var(--bg-btn); border: 1px solid var(--border-strong); border-radius: 3px;
+    color: var(--text-secondary); font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
     cursor: pointer; flex-shrink: 0;
   }
   #acid-tempo-cell #btn-tap:hover { background: var(--bg-btn-hover); color: var(--text-primary); }
   .acid-timesig {
-    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
     color: var(--text-secondary); padding: 0 2px; margin-left: auto; flex-shrink: 0;
   }
   .acid-key-btn {
-    height: 19px; padding: 0 5px;
-    background: var(--bg-btn); border: 1px solid var(--border-strong); border-radius: 2px;
-    color: var(--text-primary); font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    height: 26px; padding: 0 7px;
+    background: var(--bg-btn); border: 1px solid var(--border-strong); border-radius: 3px;
+    color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; font-weight: 700;
     display: inline-flex; align-items: center; gap: 2px; cursor: pointer; flex-shrink: 0;
   }
   .acid-key-btn:hover { background: var(--bg-btn-hover); }
   #acid-transport-cell {
-    flex: 1; min-width: 0; padding: 0 10px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex: 1; min-width: 0; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     background: var(--bg-panel-alt);
   }
-  .acid-trans-btns { display: flex; align-items: center; gap: 2px; }
+  .acid-trans-btns { display: flex; align-items: center; gap: 4px; }
   .acid-tbtn {
-    height: 22px; min-width: 26px; padding: 0 6px;
-    border: 1px solid transparent; border-radius: 2px;
-    background: transparent; color: var(--text-secondary);
+    height: 32px; min-width: 36px; padding: 0 8px;
+    border: 1px solid var(--border-subtle); border-radius: 4px;
+    background: var(--bg-btn); box-shadow: var(--bevel-btn); color: var(--text-primary);
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; transition: background 0.1s, color 0.1s, border-color 0.1s;
   }
@@ -431,8 +438,8 @@
     background: rgba(234, 184, 52, 0.18); border-color: rgba(234, 184, 52, 0.55); color: var(--cycle-gold);
   }
   .acid-tbtn.input-live { color: #f87171; }
-  .acid-tbtn-txt { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em; }
-  .acid-trans-sep { width: 1px; height: 14px; background: var(--border-subtle); margin: 0 2px; flex-shrink: 0; }
+  .acid-tbtn-txt { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em; }
+  .acid-trans-sep { width: 1px; height: 22px; background: var(--border-subtle); margin: 0 4px; flex-shrink: 0; }
   .rec-modal-meter {
     height: 12px; width: 100%; border-radius: 2px; overflow: hidden;
     background: linear-gradient(to right, #141d17 0%, #172019 66%, #242115 82%, #291616 100%);
@@ -451,7 +458,9 @@
     cursor: pointer;
   }
   .rec-check-row input { margin-top: 2px; accent-color: var(--accent); }
-  .acid-status-right { display: flex; align-items: center; gap: 8px; }
+  .acid-status-right { display: flex; align-items: center; gap: 10px; }
+  .acid-status-right .daw-btn { height: 28px; padding: 0 10px; font-size: 11.5px; }
+  .acid-status-right .count-pill { font-size: 11.5px; }
   .acid-status-right .count-pill strong { color: var(--text-primary); }
   .pop-item {
     width: 100%; padding: 6px 9px; border: none; border-radius: 4px;
@@ -1847,9 +1856,11 @@
     <div id="acid-tempo-cell">
       <input type="range" id="tempo-slider" min="50" max="200" step="1" value="120" title="Project Tempo (50–200 BPM)">
       <button class="acid-mini-step" id="btn-bpm-dec" title="Decrease BPM">−</button>
-      <span id="bpm-readout" class="tabular" title="Drag vertically, scroll wheel, or double-click to edit">120</span>
+      <div class="acid-bpm-stack">
+        <span id="bpm-readout" class="tabular" title="Drag vertically, scroll wheel, or double-click to edit">120</span>
+        <span class="acid-bpm-unit">BPM</span>
+      </div>
       <button class="acid-mini-step" id="btn-bpm-inc" title="Increase BPM">+</button>
-      <span class="acid-bpm-unit">BPM</span>
       <button id="btn-tap" title="Tap Tempo">TAP</button>
       <span class="acid-timesig tabular">4/4</span>
       <div class="pop-wrap">
@@ -1860,32 +1871,32 @@
     <div id="acid-transport-cell">
       <div class="acid-trans-btns">
         <button class="acid-tbtn" id="btn-loop" title="Loop Cycle (L)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
         </button>
         <button class="acid-tbtn" id="btn-rtz" title="Go to Start (Home)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="2.4" height="14" rx="0.8"/><path d="M19 6.2c0-.9-1-1.4-1.7-.9L9.6 11.1c-.6.5-.6 1.3 0 1.8l7.7 5.8c.7.5 1.7 0 1.7-.9V6.2z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="2.4" height="14" rx="0.8"/><path d="M19 6.2c0-.9-1-1.4-1.7-.9L9.6 11.1c-.6.5-.6 1.3 0 1.8l7.7 5.8c.7.5 1.7 0 1.7-.9V6.2z"/></svg>
         </button>
         <button class="acid-tbtn" id="btn-play-start" title="Play from Start (Shift+Space)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.4" height="14" rx="0.8"/><path d="M9 5.8c0-.9 1-1.4 1.7-.9l9.5 6.2c.6.4.6 1.4 0 1.8l-9.5 6.2c-.7.5-1.7 0-1.7-.9V5.8z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.4" height="14" rx="0.8"/><path d="M9 5.8c0-.9 1-1.4 1.7-.9l9.5 6.2c.6.4.6 1.4 0 1.8l-9.5 6.2c-.7.5-1.7 0-1.7-.9V5.8z"/></svg>
         </button>
         <button class="acid-tbtn" id="btn-play" title="Play from Cursor / Pause (Space)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5c0-.9 1-1.4 1.7-.9l10 6.5c.6.4.6 1.4 0 1.8l-10 6.5c-.7.5-1.7 0-1.7-.9V5.5z"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5c0-.9 1-1.4 1.7-.9l10 6.5c.6.4.6 1.4 0 1.8l-10 6.5c-.7.5-1.7 0-1.7-.9V5.5z"/></svg>
         </button>
         <button class="acid-tbtn" id="btn-stop" title="Stop &amp; Return to Cursor">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
         </button>
         <button class="acid-tbtn rec-btn" id="btn-record" title="Record (R)">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7.5"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7.5"/></svg>
         </button>
         <div class="acid-trans-sep"></div>
         <button class="acid-tbtn" id="btn-metro" title="Metronome Click (K)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20L10.5 4h3L19 20z"/><path d="M12 16l5.5-8"/><path d="M7.5 16h9"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20L10.5 4h3L19 20z"/><path d="M12 16l5.5-8"/><path d="M7.5 16h9"/></svg>
         </button>
         <button class="acid-tbtn countin-on" id="btn-countin" title="1-Bar Count-In Before Recording">
           <span class="acid-tbtn-txt">1-2</span>
         </button>
         <button class="acid-tbtn" id="btn-audio-input" title="Audio Input &amp; Monitoring Settings">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M8 21h8"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M8 21h8"/></svg>
         </button>
       </div>
       <div class="acid-status-right">
@@ -2318,8 +2329,8 @@
   const TRACK_H_DEFAULT = 76;
 
   /* ==================== BESPOKE SVG ICONS ==================== */
-  const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5c0-.9 1-1.4 1.7-.9l10 6.5c.6.4.6 1.4 0 1.8l-10 6.5c-.7.5-1.7 0-1.7-.9V5.5z"/></svg>';
-  const ICON_PAUSE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  const ICON_PLAY = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5c0-.9 1-1.4 1.7-.9l10 6.5c.6.4.6 1.4 0 1.8l-10 6.5c-.7.5-1.7 0-1.7-.9V5.5z"/></svg>';
+  const ICON_PAUSE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   const ICON_SUN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
   const ICON_MOON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   const ICON_FOLDER = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
